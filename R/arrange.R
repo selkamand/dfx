@@ -126,5 +126,5 @@ arrange <- function(data, columns, locale = "C") {
   }
 
   orders <- do.call(order, keys)
-  slice_rows(data, orders)
+  slice_rows(data, orders, reset_automatic_rownames = TRUE)
 }

@@ -165,5 +165,5 @@ filter <- function(data, fun, by = NULL) {
     )
   }
 
-  slice_rows(data, bool_vector)
+  slice_rows(data, bool_vector, reset_automatic_rownames = TRUE)
 }

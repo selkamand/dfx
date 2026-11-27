@@ -1,10 +1,10 @@
 # Subsetting a data frame with [] syntax in base R can turn a multidimensional
 # array column into a vector, even with drop=FALSE. See example:
 #
-x <- data.frame(id = 1:2)
-x$a <- array(1:4, dim = c(2, 1, 2))
-x[2, , drop = FALSE]$a # 2L, with no dimensions
-x$a[2, , , drop = FALSE] # 2L and 4L in a 1 x 1 x 2 array
+# x <- data.frame(id = 1:2)
+# x$a <- array(1:4, dim = c(2, 1, 2))
+# x[2, , drop = FALSE]$a # 2L, with no dimensions
+# x$a[2, , , drop = FALSE] # 2L and 4L in a 1 x 1 x 2 array
 #
 # Take the usual data-frame subset first, then rebuild any flattened
 # array columns from the originals by picking rows along the first
@@ -16,11 +16,32 @@ x$a[2, , , drop = FALSE] # 2L and 4L in a 1 x 1 x 2 array
 #   empty) or a logical vector with one TRUE or FALSE per input row.
 # - `columns` is an integer vector of column positions or a character
 #   vector of column names. It defaults to all columns.
-slice_rows <- function(data, rows, columns = seq_along(data)) {
-  if (missing(columns)) {
-    return(restore_sliced_arrays(data[rows, , drop = FALSE], data, rows))
+slice_rows <- function(
+  data,
+  rows,
+  columns = seq_along(data),
+  reset_automatic_rownames = TRUE
+) {
+  result <- restore_sliced_arrays(
+    data[rows, columns, drop = FALSE],
+    data[columns],
+    rows
+  )
+
+  if (reset_automatic_rownames && has_default_rownames(data)) {
+    rownames(result) <- NULL
   }
-  restore_sliced_arrays(data[rows, columns, drop = FALSE], data[columns], rows)
+  result
+}
+
+has_default_rownames <- function(x) {
+  .row_names_info(x) < 0L
+}
+
+reset_rownames_if_default <- function(data) {
+  if (has_default_rownames(data)) {
+    rownames(data) <- NULL
+  }
 }
 
 restore_sliced_arrays <- function(output, source, rows) {

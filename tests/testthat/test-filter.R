@@ -6,10 +6,18 @@ make_filter_data <- function() {
   )
 }
 
+reset_rownames <- function(data) {
+  rownames(data) <- NULL
+  data
+}
+
+
 test_that("filter and keep_rows preserve array columns when applying a mask", {
   data <- data.frame(id = 1:3)
   data$payload <- array(
-    1:6, c(3L, 1L, 2L), dimnames = list(letters[1:3], "x", c("a", "b"))
+    1:6,
+    c(3L, 1L, 2L),
+    dimnames = list(letters[1:3], "x", c("a", "b"))
   )
   keep <- c(TRUE, FALSE, TRUE)
   expected <- data$payload[keep, , , drop = FALSE]
@@ -26,13 +34,19 @@ test_that("grouped filter passes intact nested arrays to its predicate", {
   data <- data.frame(group = c("a", "b", "a"))
   data$packed <- data.frame(id = 1:3)
   data$packed$payload <- array(
-    1:6, c(3L, 1L, 2L), dimnames = list(letters[1:3], "x", c("a", "b"))
+    1:6,
+    c(3L, 1L, 2L),
+    dimnames = list(letters[1:3], "x", c("a", "b"))
   )
   expected <- data$packed$payload[c(1L, 3L), , , drop = FALSE]
 
-  result <- filter(data, function(d) {
-    identical(d$packed$payload, expected)
-  }, by = "group")
+  result <- filter(
+    data,
+    function(d) {
+      identical(d$packed$payload, expected)
+    },
+    by = "group"
+  )
 
   expect_identical(result$group, c("a", "a"))
   expect_identical(result$packed$payload, expected)
@@ -385,7 +399,7 @@ test_that("filter rejects list and nested data frame grouping columns before cal
 
   expect_identical(
     filter(data, function(d) nrow(d) > 1L, by = "group"),
-    data[c(1L, 3L), , drop = FALSE]
+    reset_rownames(data[c(1L, 3L), , drop = FALSE])
   )
 })
 
@@ -397,7 +411,7 @@ test_that("filter groups by POSIXlt datetime columns", {
 
   expect_identical(
     filter(data, function(d) nrow(d) > 1L, by = "key"),
-    data[c(1L, 3L), , drop = FALSE]
+    reset_rownames(data[c(1L, 3L), , drop = FALSE])
   )
 })
 
@@ -406,24 +420,19 @@ test_that("filter treats missing grouping keys as one group", {
     id = 1:5,
     group = c("a", NA_character_, "a", NA_character_, "b")
   )
-  observed <- new.env(parent = emptyenv())
-  observed$missing_group <- NULL
+  missing_rows <- data[c(2L, 4L), , drop = FALSE]
 
   result <- filter(
     data,
-    function(d) {
-      if (all(is.na(d$group))) {
-        observed$missing_group <- d
-        TRUE
-      } else {
-        FALSE
-      }
-    },
+    function(group_data) identical(group_data, missing_rows),
     by = "group"
   )
 
-  expect_identical(observed$missing_group, data[c(2L, 4L), , drop = FALSE])
-  expect_identical(result, data[c(2L, 4L), , drop = FALSE])
+  expect_identical(
+    result,
+    reset_rownames(missing_rows),
+    info = "The predicate must receive both missing-key rows with their original row names."
+  )
 })
 
 test_that("filter does not evaluate unused factor groups", {

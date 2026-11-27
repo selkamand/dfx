@@ -1,13 +1,37 @@
+reset_rownames <- function(data) {
+  rownames(data) <- NULL
+  data
+}
+
+test_that("arrange resets automatic row names and preserves explicit row names", {
+  data <- data.frame(value = c(2, 3, 1))
+  rows <- c(3L, 1L, 2L)
+
+  result <- arrange(data, "value")
+  expect_identical(result, reset_rownames(data[rows, , drop = FALSE]))
+  expect_identical(.row_names_info(result), -3L)
+
+  for (labels in list(c("a", "b", "c"), c(10L, 20L, 30L))) {
+    rownames(data) <- labels
+    expect_identical(arrange(data, "value"), data[rows, , drop = FALSE])
+  }
+})
+
 test_that("arrange moves whole array slices with their rows", {
   data <- data.frame(id = c(2L, 3L, 1L))
   data$payload <- array(
-    1:6, c(3L, 1L, 2L), dimnames = list(letters[1:3], "x", c("a", "b"))
+    1:6,
+    c(3L, 1L, 2L),
+    dimnames = list(letters[1:3], "x", c("a", "b"))
   )
 
   result <- arrange(data, "id")
 
   expect_identical(result$id, 1:3)
-  expect_identical(result$payload, data$payload[c(3L, 1L, 2L), , , drop = FALSE])
+  expect_identical(
+    result$payload,
+    data$payload[c(3L, 1L, 2L), , , drop = FALSE]
+  )
 })
 
 test_that("arrange sorts by column priority with independent directions", {
@@ -46,7 +70,10 @@ test_that("arrange sorts character, factor, and temporal values descending", {
 
   for (value in inputs) {
     data <- data.frame(value = value, id = seq_along(value))
-    expect_identical(arrange(data, desc("value")), data[c(3, 1, 4, 2), ])
+    expect_identical(
+      arrange(data, desc("value")),
+      reset_rownames(data[c(3, 1, 4, 2), , drop = FALSE])
+    )
   }
 })
 
@@ -63,15 +90,21 @@ test_that("arrange preserves POSIXlt columns when ordering timestamps", {
     data$time <- as.POSIXlt(instants[c(1, 2, NA, 2, 1, 2)], tz = zone)
     expect_s3_class(data$time, "POSIXlt")
 
-    expect_identical(arrange(data, "time"), data[c(2, 4, 6, 1, 5, 3), ])
-    expect_identical(arrange(data, desc("time")), data[c(1, 5, 2, 4, 6, 3), ])
+    expect_identical(
+      arrange(data, "time"),
+      reset_rownames(data[c(2, 4, 6, 1, 5, 3), , drop = FALSE])
+    )
+    expect_identical(
+      arrange(data, desc("time")),
+      reset_rownames(data[c(1, 5, 2, 4, 6, 3), , drop = FALSE])
+    )
     expect_identical(
       arrange(data, c("time", "tie")),
-      data[c(4, 6, 2, 1, 5, 3), ]
+      reset_rownames(data[c(4, 6, 2, 1, 5, 3), , drop = FALSE])
     )
     expect_identical(
       arrange(data, c(desc("time"), "tie")),
-      data[c(1, 5, 4, 6, 2, 3), ]
+      reset_rownames(data[c(1, 5, 4, 6, 2, 3), , drop = FALSE])
     )
     expect_identical(arrange(data[FALSE, ], "time"), data[FALSE, ])
     expect_identical(arrange(data[FALSE, ], desc("time")), data[FALSE, ])
@@ -84,8 +117,14 @@ test_that("arrange preserves POSIXlt columns when ordering timestamps", {
 test_that("arrange puts missing values last in both directions", {
   data <- data.frame(value = c(NA, 2, 1, NA, 2), id = 1:5)
 
-  expect_identical(arrange(data, "value"), data[c(3, 2, 5, 1, 4), ])
-  expect_identical(arrange(data, desc("value")), data[c(2, 5, 3, 1, 4), ])
+  expect_identical(
+    arrange(data, "value"),
+    reset_rownames(data[c(3, 2, 5, 1, 4), , drop = FALSE])
+  )
+  expect_identical(
+    arrange(data, desc("value")),
+    reset_rownames(data[c(2, 5, 3, 1, 4), , drop = FALSE])
+  )
 
   data <- data.frame(
     group = c("a", NA, "a", NA, "b"),
@@ -93,7 +132,7 @@ test_that("arrange puts missing values last in both directions", {
   )
   expect_identical(
     arrange(data, c("group", desc("value"))),
-    data[c(3, 1, 5, 2, 4), ]
+    reset_rownames(data[c(3, 1, 5, 2, 4), , drop = FALSE])
   )
 })
 
@@ -102,7 +141,7 @@ test_that("arrange keeps NA and NaN tied and last in ascending sorts", {
 
   expect_identical(
     arrange(data, "value"),
-    data[c(4, 3, 1, 2, 5, 6), , drop = FALSE]
+    reset_rownames(data[c(4, 3, 1, 2, 5, 6), , drop = FALSE])
   )
 })
 
@@ -111,7 +150,7 @@ test_that("arrange keeps NA and NaN tied and last in descending sorts", {
 
   expect_identical(
     arrange(data, desc("value")),
-    data[c(3, 4, 1, 2, 5, 6), , drop = FALSE]
+    reset_rownames(data[c(3, 4, 1, 2, 5, 6), , drop = FALSE])
   )
 })
 
@@ -124,19 +163,19 @@ test_that("arrange uses secondary columns to break ties between NA and NaN", {
 
   expect_identical(
     arrange(data, c("value", "secondary")),
-    data[c(4, 3, 2, 5, 1, 6), , drop = FALSE]
+    reset_rownames(data[c(4, 3, 2, 5, 1, 6), , drop = FALSE])
   )
   expect_identical(
     arrange(data, c(desc("value"), "secondary")),
-    data[c(3, 4, 2, 5, 1, 6), , drop = FALSE]
+    reset_rownames(data[c(3, 4, 2, 5, 1, 6), , drop = FALSE])
   )
   expect_identical(
     arrange(data, c("value", desc("secondary"))),
-    data[c(4, 3, 1, 6, 2, 5), , drop = FALSE]
+    reset_rownames(data[c(4, 3, 1, 6, 2, 5), , drop = FALSE])
   )
   expect_identical(
     arrange(data, c(desc("value"), desc("secondary"))),
-    data[c(3, 4, 1, 6, 2, 5), , drop = FALSE]
+    reset_rownames(data[c(3, 4, 1, 6, 2, 5), , drop = FALSE])
   )
 })
 
@@ -145,7 +184,7 @@ test_that("arrange preserves dimensions and handles empty inputs", {
 
   expect_identical(
     arrange(data, desc("value")),
-    data[1:2, , drop = FALSE]
+    reset_rownames(data[1:2, , drop = FALSE])
   )
   expect_identical(arrange(data, character()), data)
   expect_identical(
@@ -158,8 +197,14 @@ test_that("arrange preserves dimensions and handles empty inputs", {
 test_that("arrange does not pass column names as order control arguments", {
   data <- data.frame(decreasing = c(2, 1, 3), method = c("b", "a", "c"))
 
-  expect_identical(arrange(data, "decreasing"), data[c(2, 1, 3), ])
-  expect_identical(arrange(data, desc("method")), data[c(3, 1, 2), ])
+  expect_identical(
+    arrange(data, "decreasing"),
+    reset_rownames(data[c(2, 1, 3), , drop = FALSE])
+  )
+  expect_identical(
+    arrange(data, desc("method")),
+    reset_rownames(data[c(3, 1, 2), , drop = FALSE])
+  )
 })
 
 test_that("arrange shares data and column validation conventions", {
@@ -228,8 +273,8 @@ test_that("arrange rejects list, matrix, array, and nested data-frame keys", {
 
 test_that("arrange defaults to C ordering for character columns", {
   data <- data.frame(value = c("a", "Z", "\u00e4", "A", "", "a", NA_character_))
-  ascending <- data[c(5, 4, 2, 1, 6, 3, 7), , drop = FALSE]
-  descending <- data[c(3, 1, 6, 2, 4, 5, 7), , drop = FALSE]
+  ascending <- reset_rownames(data[c(5, 4, 2, 1, 6, 3, 7), , drop = FALSE])
+  descending <- reset_rownames(data[c(3, 1, 6, 2, 4, 5, 7), , drop = FALSE])
 
   expect_identical(arrange(data, "value"), ascending)
   expect_identical(arrange(data, "value", locale = "C"), ascending)
@@ -259,17 +304,21 @@ for (system_locale in c("C", "en_US.UTF-8", "sv_SE.UTF-8")) {
 
       list(
         ascending = arrange(data, "value"),
-        ascending_expected = data[c(5, 4, 2, 1, 3, 6, 7), , drop = FALSE],
+        ascending_expected = reset_rownames(
+          data[c(5, 4, 2, 1, 3, 6, 7), , drop = FALSE]
+        ),
         descending = arrange(data, desc("value")),
-        descending_expected = data[c(3, 6, 1, 2, 4, 5, 7), , drop = FALSE],
+        descending_expected = reset_rownames(
+          data[c(3, 6, 1, 2, 4, 5, 7), , drop = FALSE]
+        ),
         session_ascending = arrange(data, "value", locale = NULL),
-        session_ascending_expected = data[order(data$value), , drop = FALSE],
+        session_ascending_expected = reset_rownames(
+          data[order(data$value), , drop = FALSE]
+        ),
         session_descending = arrange(data, desc("value"), locale = NULL),
-        session_descending_expected = data[
-          order(-xtfrm(data$value)),
-          ,
-          drop = FALSE
-        ],
+        session_descending_expected = reset_rownames(
+          data[order(-xtfrm(data$value)), , drop = FALSE]
+        ),
         locale_after = vapply(names(requested), Sys.getlocale, character(1))
       )
     })
@@ -303,15 +352,15 @@ test_that("arrange uses consistent C ordering across character encodings", {
   expect_identical(arrange(data, "value"), data)
   expect_identical(
     arrange(data, desc("value")),
-    data[c(3, 1, 2, 4), , drop = FALSE]
+    reset_rownames(data[c(3, 1, 2, 4), , drop = FALSE])
   )
   expect_identical(
     arrange(data, c("value", "secondary")),
-    data[c(2, 1, 3, 4), , drop = FALSE]
+    reset_rownames(data[c(2, 1, 3, 4), , drop = FALSE])
   )
   expect_identical(
     arrange(data, c(desc("value"), "secondary")),
-    data[c(3, 2, 1, 4), , drop = FALSE]
+    reset_rownames(data[c(3, 2, 1, 4), , drop = FALSE])
   )
   expect_identical(data, original)
 })
@@ -493,11 +542,11 @@ test_that("arrange applies C ordering to character keys in either position", {
 
   expect_identical(
     arrange(data, c("group", desc("text"), "score")),
-    data[c(1, 3, 2, 6, 4, 5), , drop = FALSE]
+    reset_rownames(data[c(1, 3, 2, 6, 4, 5), , drop = FALSE])
   )
   expect_identical(
     arrange(data, c("text", desc("group"), "score")),
-    data[c(5, 2, 6, 4, 1, 3), , drop = FALSE]
+    reset_rownames(data[c(5, 2, 6, 4, 1, 3), , drop = FALSE])
   )
 })
 
@@ -509,11 +558,11 @@ test_that("arrange with NULL locale retains session collation", {
 
   expect_identical(
     arrange(data, c("text", desc("score")), locale = NULL),
-    data[order(data$text, -xtfrm(data$score)), , drop = FALSE]
+    reset_rownames(data[order(data$text, -xtfrm(data$score)), , drop = FALSE])
   )
   expect_identical(
     arrange(data, c(desc("text"), "score"), locale = NULL),
-    data[order(-xtfrm(data$text), data$score), , drop = FALSE]
+    reset_rownames(data[order(-xtfrm(data$text), data$score), , drop = FALSE])
   )
 })
 
@@ -531,7 +580,7 @@ test_that("locale selection preserves factor, numeric, and temporal ordering", {
     for (locale in list("C", NULL)) {
       expect_identical(
         arrange(data, "value", locale = locale),
-        data[3:1, , drop = FALSE]
+        reset_rownames(data[3:1, , drop = FALSE])
       )
       expect_identical(arrange(data, desc("value"), locale = locale), data)
     }
@@ -605,7 +654,7 @@ test_that("arrange accepts a named locale for ascending sorts", {
 
   expect_identical(
     arrange(data, "value", locale = c(chosen = "C")),
-    data[c(3, 2, 1, 4, 5), , drop = FALSE]
+    reset_rownames(data[c(3, 2, 1, 4, 5), , drop = FALSE])
   )
 })
 
@@ -616,7 +665,7 @@ test_that("arrange accepts a named locale for descending sorts", {
 
   expect_identical(
     arrange(data, desc("value"), locale = c(chosen = "C")),
-    data[c(1, 4, 2, 3, 5), , drop = FALSE]
+    reset_rownames(data[c(1, 4, 2, 3, 5), , drop = FALSE])
   )
 })
 
