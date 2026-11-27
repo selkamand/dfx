@@ -138,6 +138,96 @@ test_that("distinct preserves dates and unused factor levels", {
   expect_identical(distinct(data), expected)
 })
 
+test_that("distinct compares versions by value with or without a constant key", {
+  data <- data.frame(row = 1:5, constant = 1L)
+  data$version <- package_version(c("1.0.0", "1.0", "2.0", NA, NA))
+  expected <- data[c(1L, 3L, 4L), , drop = FALSE]
+  rownames(expected) <- NULL
+
+  for (columns in list("version", c("version", "constant"))) {
+    expect_identical(
+      distinct(data, columns = columns, keep_all = TRUE),
+      expected,
+      info = toString(columns)
+    )
+  }
+})
+
+test_that("distinct compares complex components with or without a constant key", {
+  data <- data.frame(
+    row = 1:5,
+    constant = 1L,
+    key = complex(
+      real = c(NA, NA, 2, NA, 2),
+      imaginary = c(1, 2, NA, 1, 3)
+    )
+  )
+  expected <- data[c(1L, 2L, 3L, 5L), , drop = FALSE]
+  rownames(expected) <- NULL
+
+  for (columns in list("key", c("key", "constant"))) {
+    expect_identical(
+      distinct(data, columns = columns, keep_all = TRUE),
+      expected,
+      info = toString(columns)
+    )
+  }
+})
+
+test_that("distinct compares POSIXlt instants with or without a constant key", {
+  data <- data.frame(row = 1:3, constant = 1L)
+  time <- as.POSIXct("2024-01-01 00:00:00", tz = "UTC") + c(0, 0, 3600)
+  data$key <- as.POSIXlt(time, tz = "UTC")
+  data$key$yday[1L] <- 1L
+  expected <- data[c(1L, 3L), , drop = FALSE]
+  rownames(expected) <- NULL
+
+  for (columns in list("key", c("key", "constant"))) {
+    expect_identical(
+      distinct(data, columns = columns, keep_all = TRUE),
+      expected,
+      info = toString(columns)
+    )
+  }
+})
+
+test_that("distinct uses varying keys alongside versions in either key order", {
+  data <- data.frame(row = 1:5, group = c("b", "a", "b", "a", "b"))
+  data$version <- package_version(c("1.0.0", "1.0", "1.0", "1.0.0", "2.0"))
+  expected <- data[c(1L, 2L, 5L), , drop = FALSE]
+  rownames(expected) <- NULL
+
+  for (columns in list(c("version", "group"), c("group", "version"))) {
+    expect_identical(
+      distinct(data, columns = columns, keep_all = TRUE),
+      expected,
+      info = toString(columns)
+    )
+  }
+})
+
+test_that("distinct matches packed complex keys with or without a constant field", {
+  data <- data.frame(row = 1:5)
+  data$packed <- data.frame(
+    key = complex(
+      real = c(NA, NA, 2, NA, 2),
+      imaginary = c(1, 2, NA, 1, 3)
+    )
+  )
+  data$packed_with_constant <- data$packed
+  data$packed_with_constant$constant <- 1L
+  expected <- data[c(1L, 2L, 3L, 5L), , drop = FALSE]
+  rownames(expected) <- NULL
+
+  for (columns in c("packed", "packed_with_constant")) {
+    expect_identical(
+      distinct(data, columns = columns, keep_all = TRUE),
+      expected,
+      info = columns
+    )
+  }
+})
+
 test_that("distinct matches list column keys by their contents", {
   data <- data.frame(
     id = 1:4,
