@@ -1,12 +1,13 @@
 #' Keep distinct rows
 #'
-#' Keep only unique/distinct rows from a data frame.
+#' Keep only unique rows from a data frame.
 #' This is similar to dplyr::distinct but considerably slower ;)
 #'
 #' @param data A data frame.
 #' @param columns Names of columns to base uniqueness on. By default all columns
-#' will be used. Zero length vectors are not accepted.
-#' @param keep_all Keep all columns
+#' will be used. Zero-length vectors are explicitly rejected.
+#'
+#' @param keep_all Keep all columns?
 #'
 #' @return
 #' A subset of the original data frame containing the first of each duplicated
@@ -15,6 +16,12 @@
 #' @examples
 #' distinct(iris, "Species")
 #'
+#' @details
+#' Differences from dplyr version include:
+#'  - dfx ignores names of `columns` vector instead of renaming those columns
+#'    in the ouptut data frame.
+#'
+#' @md
 #' @export
 distinct <- function(data, columns = NULL, keep_all = FALSE) {
   # We need to answer two separate questions: which rows are duplicated,

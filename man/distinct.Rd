@@ -10,17 +10,24 @@ distinct(data, columns = NULL, keep_all = FALSE)
 \item{data}{A data frame.}
 
 \item{columns}{Names of columns to base uniqueness on. By default all columns
-will be used. Zero length vectors are not accepted.}
+will be used. Zero-length vectors are explicitly rejected.}
 
-\item{keep_all}{Keep all columns}
+\item{keep_all}{Keep all columns?}
 }
 \value{
 A subset of the original data frame containing the first of each duplicated
 row. Explicit row names are preserved and automatic row names are reset.
 }
 \description{
-Keep only unique/distinct rows from a data frame.
+Keep only unique rows from a data frame.
 This is similar to dplyr::distinct but considerably slower ;)
+}
+\details{
+Differences from dplyr version include:
+\itemize{
+\item dfx ignores names of \code{columns} vector instead of renaming those columns
+in the ouptut data frame.
+}
 }
 \examples{
 distinct(iris, "Species")

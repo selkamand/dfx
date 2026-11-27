@@ -23,6 +23,24 @@ test_that("distinct returns only the selected column by default", {
   expect_identical(distinct(data, columns = "id"), expected)
 })
 
+test_that("distinct preserves the original column name for a named selection", {
+  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  expected <- data.frame(id = c(2L, 1L))
+
+  expect_identical(distinct(data, columns = c(new_id = "id")), expected)
+})
+
+test_that("distinct preserves non-syntactic column names", {
+  data <- data.frame(
+    `sample id` = c(2L, 2L, 1L),
+    value = c("first", "duplicate", "last"),
+    check.names = FALSE
+  )
+  expected <- data.frame(`sample id` = c(2L, 1L), check.names = FALSE)
+
+  expect_identical(distinct(data, columns = "sample id"), expected)
+})
+
 test_that("distinct keeps the first row for each key with keep_all = TRUE", {
   data <- data.frame(
     id = c(2L, 1L, 2L),
@@ -229,6 +247,12 @@ test_that("distinct preserves custom row names on retained rows", {
   expected <- data[c(1L, 3L), , drop = FALSE]
 
   expect_identical(distinct(data), expected)
+})
+
+test_that("distinct preserves explicitly assigned numeric row names", {
+  data <- data.frame(id = c(2L, 2L, 1L), row.names = c("1", "2", "3"))
+
+  expect_identical(rownames(distinct(data)), c("1", "3"))
 })
 
 test_that("distinct preserves a data frame with no rows or columns", {
