@@ -37,6 +37,15 @@ test_that("distinct keeps the first row for each key with keep_all = TRUE", {
   expect_identical(distinct(data, columns = "id", keep_all = TRUE), expected)
 })
 
+test_that("distinct treats matrix(TRUE) as TRUE for keep_all", {
+  data <- data.frame(id = c(2L, 1L, 2L), value = c("b", "a", "c"))
+
+  expect_identical(
+    distinct(data, columns = "id", keep_all = matrix(TRUE)),
+    distinct(data, columns = "id", keep_all = TRUE)
+  )
+})
+
 test_that("distinct deduplicates by the selected pair and returns columns in selection order", {
   data <- data.frame(
     id = c(2L, 2L, 1L, 2L),
@@ -73,6 +82,34 @@ test_that("distinct retains one row per missing key and distinguishes NA from Na
   expect_identical(distinct(data, columns = "key", keep_all = TRUE), expected)
 })
 
+test_that("distinct treats signed zeros as equal and keeps infinities distinct", {
+  data <- data.frame(key = c(-0, 0, Inf, -Inf, Inf, -Inf), row = 1:6)
+
+  result <- distinct(data, columns = "key", keep_all = TRUE)
+
+  expect_identical(result$row, c(1L, 3L, 4L))
+  expect_identical(1 / result$key[1L], -Inf)
+})
+
+test_that("distinct matches equivalent Latin-1 and UTF-8 keys", {
+  latin1 <- rawToChar(as.raw(233L))
+  Encoding(latin1) <- "latin1"
+  utf8 <- intToUtf8(233L)
+  data <- data.frame(
+    key = c(latin1, utf8, utf8),
+    group = c("a", "a", "b"),
+    row = 1:3
+  )
+
+  single <- distinct(data, columns = "key", keep_all = TRUE)
+  expect_identical(single$row, 1L)
+  expect_identical(Encoding(single$key), "latin1")
+
+  composite <- distinct(data, columns = c("key", "group"), keep_all = TRUE)
+  expect_identical(composite$row, c(1L, 3L))
+  expect_identical(Encoding(composite$key), c("latin1", "UTF-8"))
+})
+
 test_that("distinct preserves dates and unused factor levels", {
   data <- data.frame(
     day = as.Date(c("2024-01-02", "2024-01-01", "2024-01-02")),
@@ -91,6 +128,17 @@ test_that("distinct matches list column keys by their contents", {
   expected <- data.frame(key = I(list(c(1L, 2L), 1L, integer())))
 
   expect_identical(distinct(data, columns = "key"), expected)
+})
+
+test_that("distinct distinguishes typed missing and empty list entries", {
+  keys <- list(NA, NA_integer_, NA_real_, NULL, integer())
+  data <- data.frame(row = seq_len(10L))
+  data$key <- rep(keys, 2L)
+
+  result <- distinct(data, columns = "key", keep_all = TRUE)
+
+  expect_identical(result$row, seq_len(5L))
+  expect_identical(result$key, keys)
 })
 
 test_that("distinct keeps input column order with multiple keys and keep_all = TRUE", {
@@ -113,11 +161,62 @@ test_that("distinct rejects inputs that are not data frames", {
   })
 })
 
+test_that("distinct rejects data.table inputs", {
+  data <- structure(
+    data.frame(id = 1L),
+    class = c("data.table", "data.frame")
+  )
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, columns = "id")
+  })
+})
+
+test_that("distinct rejects integer column selections", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, columns = 1L)
+  })
+})
+
+test_that("distinct rejects character matrix column selections", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, columns = matrix("id"))
+  })
+})
+
+test_that("distinct rejects missing column names", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, columns = c("id", NA_character_))
+  })
+})
+
+test_that("distinct rejects empty column names", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, columns = c("id", ""))
+  })
+})
+
 test_that("distinct rejects an unknown column", {
   data <- data.frame(id = 1L)
 
   expect_snapshot(error = TRUE, cran = TRUE, {
     distinct(data, columns = "unknown")
+  })
+})
+
+test_that("distinct reports multiple unknown column names", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, columns = c("id", "missing, one", "missing two"))
   })
 })
 
@@ -130,6 +229,13 @@ test_that("distinct preserves custom row names on retained rows", {
   expected <- data[c(1L, 3L), , drop = FALSE]
 
   expect_identical(distinct(data), expected)
+})
+
+test_that("distinct preserves a data frame with no rows or columns", {
+  data <- data.frame()
+
+  expect_identical(distinct(data, keep_all = FALSE), data)
+  expect_identical(distinct(data, keep_all = TRUE), data)
 })
 
 test_that("distinct keeps the first row of a zero-column data frame", {
@@ -227,6 +333,43 @@ test_that("distinct compares packed data frame keys by values regardless of row 
   expect_identical(distinct(data, columns = c("site", "key")), expected)
 })
 
+test_that("distinct preserves zero-column packed data frame keys", {
+  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  data$key <- data.frame(row.names = c("nested-a", "nested-b", "nested-c"))
+
+  sole_key <- distinct(data, columns = "key", keep_all = TRUE)
+  expect_identical(sole_key$value, "first")
+  expect_s3_class(sole_key$key, "data.frame")
+  expect_identical(dim(sole_key$key), c(1L, 0L))
+  expect_identical(rownames(sole_key$key), "nested-a")
+
+  combined_keys <- distinct(data, columns = c("key", "id"), keep_all = TRUE)
+  expect_identical(combined_keys$value, c("first", "last"))
+  expect_s3_class(combined_keys$key, "data.frame")
+  expect_identical(dim(combined_keys$key), c(2L, 0L))
+  expect_identical(rownames(combined_keys$key), c("nested-a", "nested-c"))
+})
+
+test_that("distinct preserves arrays inside two packed data frames", {
+  data <- data.frame(value = c("first", "duplicate", "last"))
+  packed <- data.frame(row.names = c("outer-a", "outer-b", "outer-c"))
+  packed$inner <- data.frame(row.names = c("inner-a", "inner-b", "inner-c"))
+  key <- array(
+    c(1L, 1L, 1L, 4L, 4L, 5L),
+    dim = c(3L, 1L, 2L),
+    dimnames = list(c("a", "b", "c"), "column", c("x", "y"))
+  )
+  packed$inner$key <- key
+  data$packed <- packed
+
+  result <- distinct(data, columns = "packed", keep_all = TRUE)
+
+  expect_identical(result$value, c("first", "last"))
+  expect_identical(result$packed$inner$key, key[c(1L, 3L), , , drop = FALSE])
+  expect_identical(rownames(result$packed), c("outer-a", "outer-c"))
+  expect_identical(rownames(result$packed$inner), c("inner-a", "inner-c"))
+})
+
 test_that("distinct compares whole first-dimension slices of array keys", {
   key <- array(
     c(1L, 1L, 1L, 2L, 2L, 2L, 3L, 3L, 3L, 4L, 4L, 5L),
@@ -239,6 +382,40 @@ test_that("distinct compares whole first-dimension slices of array keys", {
   expected$key <- key[c(1L, 3L), , , drop = FALSE]
 
   expect_identical(distinct(data, columns = c("site", "key")), expected)
+})
+
+test_that("distinct preserves zero-column matrix keys", {
+  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  data$key <- matrix(integer(), nrow = 3L, ncol = 0L)
+
+  sole_key <- distinct(data, columns = "key", keep_all = TRUE)
+  expect_identical(sole_key$value, "first")
+  expect_identical(dim(sole_key$key), c(1L, 0L))
+
+  combined_keys <- distinct(data, columns = c("key", "id"), keep_all = TRUE)
+  expect_identical(combined_keys$value, c("first", "last"))
+  expect_identical(dim(combined_keys$key), c(2L, 0L))
+})
+
+test_that("distinct preserves array keys with an empty trailing dimension", {
+  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  data$key <- array(integer(), dim = c(3L, 2L, 0L))
+
+  sole_key <- distinct(data, columns = "key", keep_all = TRUE)
+  expect_identical(sole_key$value, "first")
+  expect_identical(dim(sole_key$key), c(1L, 2L, 0L))
+
+  combined_keys <- distinct(data, columns = c("key", "id"), keep_all = TRUE)
+  expect_identical(combined_keys$value, c("first", "last"))
+  expect_identical(dim(combined_keys$key), c(2L, 2L, 0L))
+})
+
+test_that("distinct preserves the shape of a zero-row array key", {
+  data <- data.frame(id = integer())
+  data$key <- array(integer(), dim = c(0L, 2L, 2L))
+
+  expect_identical(distinct(data, columns = "key", keep_all = FALSE), data["key"])
+  expect_identical(distinct(data, columns = "key", keep_all = TRUE), data)
 })
 
 test_that("distinct preserves array columns outside the keys with keep_all", {
@@ -256,5 +433,29 @@ test_that("distinct rejects a numeric keep_all flag", {
 
   expect_snapshot(error = TRUE, cran = TRUE, {
     distinct(data, keep_all = 1)
+  })
+})
+
+test_that("distinct rejects a zero-length keep_all flag", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, keep_all = logical(0))
+  })
+})
+
+test_that("distinct rejects a keep_all flag with multiple values", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, keep_all = c(TRUE, FALSE))
+  })
+})
+
+test_that("distinct rejects a missing keep_all flag", {
+  data <- data.frame(id = 1L)
+
+  expect_snapshot(error = TRUE, cran = TRUE, {
+    distinct(data, keep_all = NA)
   })
 })
