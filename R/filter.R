@@ -44,7 +44,7 @@ keep_rows <- function(data, keep) {
     )
   }
 
-  data[keep, , drop = FALSE]
+  slice_rows(data, keep)
 }
 
 #' Filter rows using a data frame predicate
@@ -85,7 +85,12 @@ filter <- function(data, fun, by = NULL) {
   # `error in filter()` not `error in internal_helper()`
   call <- sys.call()
 
-  assert_dataframe(data, call = call)
+  assert_dataframe(
+    data,
+    call = call,
+    warn_grouped = TRUE,
+    warn_rowwise = TRUE
+  )
 
   # Assert `fun` is a function
   if (!is.function(fun)) {
@@ -160,5 +165,5 @@ filter <- function(data, fun, by = NULL) {
     )
   }
 
-  data[bool_vector, , drop = FALSE]
+  slice_rows(data, bool_vector, reset_automatic_rownames = TRUE)
 }
