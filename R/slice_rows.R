@@ -38,12 +38,6 @@ has_default_rownames <- function(x) {
   .row_names_info(x) < 0L
 }
 
-reset_rownames_if_default <- function(data) {
-  if (has_default_rownames(data)) {
-    rownames(data) <- NULL
-  }
-}
-
 restore_sliced_arrays <- function(output, source, rows) {
   # Use the output row count to check the shape of sliced arrays.
   # A logical mask can select fewer rows than its length.

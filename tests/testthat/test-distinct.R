@@ -24,7 +24,10 @@ test_that("distinct returns only the selected column by default", {
 })
 
 test_that("distinct preserves the original column name for a named selection", {
-  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  data <- data.frame(
+    id = c(2L, 2L, 1L),
+    value = c("first", "duplicate", "last")
+  )
   expected <- data.frame(id = c(2L, 1L))
 
   expect_identical(distinct(data, columns = c(new_id = "id")), expected)
@@ -264,6 +267,42 @@ test_that("distinct distinguishes typed missing and empty list entries", {
   expect_identical(result$key, keys)
 })
 
+test_that("distinct uses a class-specific mtfrm method to compare keys", {
+  # A class can define which values are equivalent in a comparison by supplying
+  # an mtfrm() method. This test checks that a custom class that has two
+  # different stored values, 1 and 3, produce the same comparison key
+  # when a custom mtfrm method says they're the same - and therefore distinct
+  # keeps only one of the rows.
+  #
+  # Checking the retained row positions verifies that distinct() honors the
+  # method and keeps the first input row for each key in input order.
+
+  # We only run this test on versions of R that have mtfrm, otherwise
+  # we skip since our implementations should fallback to structural comparison
+  skip_if_not(exists("mtfrm", envir = baseenv(), inherits = FALSE))
+
+  key_class <- "dfx_test_parity_key"
+  methods <- get(".__S3MethodsTable__.", envir = baseenv())
+  registerS3method("mtfrm", key_class, function(x) unclass(x) %% 2, baseenv())
+  withr::defer(rm(list = paste0("mtfrm.", key_class), envir = methods))
+
+  data <- data.frame(row = 1:4)
+  data$key <- structure(c(1, 3, 2, 1), class = key_class)
+
+  # The method maps 1 and 3 to the same key because both are odd.
+  # Distinct keeps the first row for each parity.
+  expect_identical(distinct(data, "key", keep_all = TRUE)$row, c(1L, 3L))
+})
+
+test_that("distinct compares classed keys structurally without an mtfrm method", {
+  # A class with no mtfrm() method falls back to structural comparison.
+  # Using the same values as in the above mtfrm test makes the difference
+  data <- data.frame(row = 1:4)
+  data$key <- structure(c(1, 3, 2, 1), class = "dfx_test_structural_key")
+
+  expect_identical(distinct(data, "key", keep_all = TRUE)$row, 1:3)
+})
+
 test_that("distinct keeps input column order with multiple keys and keep_all = TRUE", {
   data <- data.frame(
     id = c(2L, 2L, 1L, 2L),
@@ -463,7 +502,10 @@ test_that("distinct compares packed data frame keys by values regardless of row 
 })
 
 test_that("distinct preserves zero-column packed data frame keys", {
-  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  data <- data.frame(
+    id = c(2L, 2L, 1L),
+    value = c("first", "duplicate", "last")
+  )
   data$key <- data.frame(row.names = c("nested-a", "nested-b", "nested-c"))
 
   sole_key <- distinct(data, columns = "key", keep_all = TRUE)
@@ -503,7 +545,11 @@ test_that("distinct compares whole first-dimension slices of array keys", {
   key <- array(
     c(1L, 1L, 1L, 2L, 2L, 2L, 3L, 3L, 3L, 4L, 4L, 5L),
     dim = c(3L, 2L, 2L),
-    dimnames = list(c("first", "duplicate", "different"), c("a", "b"), c("x", "y"))
+    dimnames = list(
+      c("first", "duplicate", "different"),
+      c("a", "b"),
+      c("x", "y")
+    )
   )
   data <- data.frame(site = c("a", "a", "a"))
   data$key <- key
@@ -527,13 +573,18 @@ test_that("distinct separates a factor array's NA level from a missing code", {
     result <- distinct(data, columns = columns, keep_all = TRUE)
     expect_identical(result$row, rows, info = toString(columns))
     expect_identical(
-      result$key, data$key[rows, , , drop = FALSE], info = toString(columns)
+      result$key,
+      data$key[rows, , , drop = FALSE],
+      info = toString(columns)
     )
   }
 })
 
 test_that("distinct preserves zero-column matrix keys", {
-  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  data <- data.frame(
+    id = c(2L, 2L, 1L),
+    value = c("first", "duplicate", "last")
+  )
   data$key <- matrix(integer(), nrow = 3L, ncol = 0L)
 
   sole_key <- distinct(data, columns = "key", keep_all = TRUE)
@@ -546,7 +597,10 @@ test_that("distinct preserves zero-column matrix keys", {
 })
 
 test_that("distinct preserves array keys with an empty trailing dimension", {
-  data <- data.frame(id = c(2L, 2L, 1L), value = c("first", "duplicate", "last"))
+  data <- data.frame(
+    id = c(2L, 2L, 1L),
+    value = c("first", "duplicate", "last")
+  )
   data$key <- array(integer(), dim = c(3L, 2L, 0L))
 
   sole_key <- distinct(data, columns = "key", keep_all = TRUE)
@@ -562,7 +616,10 @@ test_that("distinct preserves the shape of a zero-row array key", {
   data <- data.frame(id = integer())
   data$key <- array(integer(), dim = c(0L, 2L, 2L))
 
-  expect_identical(distinct(data, columns = "key", keep_all = FALSE), data["key"])
+  expect_identical(
+    distinct(data, columns = "key", keep_all = FALSE),
+    data["key"]
+  )
   expect_identical(distinct(data, columns = "key", keep_all = TRUE), data)
 })
 
