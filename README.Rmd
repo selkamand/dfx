@@ -39,6 +39,8 @@ remotes::install_github("selkamand/dfx")
 
 ## Quick Start
 
+Most **dfx** functions manipulate dataframes
+
 ```{r}
 library(dfx)
 
@@ -60,12 +62,59 @@ filter(minicars, function(d) { d$mpg > 20 & d$cyl == 6 })
 # Filter data.frame based on a logical vector
 keep_rows(minicars, minicars$mpg > 20 & minicars$cyl == 6)
 
-# Count unique levels in a vector
-n_distinct(mtcars)
+# Keep only the first car for each unique cylinder count
+distinct(minicars, "cyl", keep_all = TRUE)
+
+# Compute one row of summary metrics per cylinder count
+summarise(
+  minicars,
+  function(d) list(mean_mpg = mean(d$mpg), cars = nrow(d)),
+  by = "cyl"
+)
+
+# Sort dataframe by cylinder count, then by decreasing mpg within each group
+arrange(minicars, c("cyl", desc("mpg")))
+
+# Move rownames into a column
+cars_with_names <- rownames_to_column(minicars, "model")
+cars_with_names
+
+# Convert a column into rownames
+column_to_rownames(cars_with_names, "model")
+```
+
+**dfx** provides functions for working with vectors
+
+```{r}
+# Count unique observations are in a vector
+n_distinct(LETTERS)
+
+# Check which cars get between 20 and 22 mpg (inclusive)
+between(minicars$mpg, 20, 22)
 
 # Lag and lead
 lag(1:5)
 lead(1:5)
+```
+
+**dfx** provides functions for manipulating factors (forcats-like) 
+
+```{r}
+cylinders <- factor(minicars$cyl)
+
+# Simplify factor operations 
+# Reorder levels based on how frequently they are observed
+fct_infreq(cylinders)
+
+# Reorder levels manually 
+# (e.g. set "6" as the first level in cylinders)
+fct_relevel(cylinders, "6")
+
+# Reverse factor levels without changing values
+fct_rev(cylinders)
+
+# Add a new factor level
+fct_expand(cylinders, "10")
 ```
 
 ## For Developers
