@@ -109,6 +109,21 @@ test_that("distinct treats signed zeros as equal and keeps infinities distinct",
   expect_identical(1 / result$key[1L], -Inf)
 })
 
+test_that("distinct separates doubles one machine epsilon apart", {
+  data <- data.frame(
+    row = 1:7,
+    constant = 1L,
+    key = c(1, 1 + .Machine$double.eps, 1, NA_real_, NaN, NA_real_, NaN)
+  )
+  rows <- c(1L, 2L, 4L, 5L)
+
+  for (columns in list("key", c("key", "constant"))) {
+    result <- distinct(data, columns = columns, keep_all = TRUE)
+    expect_identical(result$row, rows, info = toString(columns))
+    expect_identical(result$key, data$key[rows], info = toString(columns))
+  }
+})
+
 test_that("distinct matches equivalent Latin-1 and UTF-8 keys", {
   latin1 <- rawToChar(as.raw(233L))
   Encoding(latin1) <- "latin1"
@@ -496,6 +511,25 @@ test_that("distinct compares whole first-dimension slices of array keys", {
   expected$key <- key[c(1L, 3L), , , drop = FALSE]
 
   expect_identical(distinct(data, columns = c("site", "key")), expected)
+})
+
+test_that("distinct separates a factor array's NA level from a missing code", {
+  data <- data.frame(row = 1:5, constant = 1L)
+  data$key <- structure(
+    c(1L, 2L, NA_integer_, 2L, NA_integer_),
+    levels = c("ok", NA_character_),
+    class = "factor",
+    dim = c(5L, 1L, 1L)
+  )
+  rows <- 1:3
+
+  for (columns in list("key", c("key", "constant"))) {
+    result <- distinct(data, columns = columns, keep_all = TRUE)
+    expect_identical(result$row, rows, info = toString(columns))
+    expect_identical(
+      result$key, data$key[rows, , , drop = FALSE], info = toString(columns)
+    )
+  }
 })
 
 test_that("distinct preserves zero-column matrix keys", {

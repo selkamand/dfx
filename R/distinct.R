@@ -67,7 +67,7 @@ distinct <- function(data, columns = NULL, keep_all = FALSE) {
 
     # An explicitly empty (e.g. `character(0)`) selection of columns
     # can come from calling code that found no matching column names.
-    # Report it here so it cannot silently make every row look like a duplicate.
+    # Report it here to avoid silently making every row look like a duplicate.
     #
     # I considered other behavour for when `columns` has length of zero, but
     # we already have NULL defining 'all columns' and the intention of
@@ -83,42 +83,19 @@ distinct <- function(data, columns = NULL, keep_all = FALSE) {
 
   # `duplicated` powers the distinct function - but it has limitations
   # we need to resolve. E.g. it can behave strangely on nested data-frame cols
-  # and multidimensional arrays.
-  #
-  # The distinct_key_columns function basically just widens out these structures
-  # out (e.g. 4 column nested data.frame expanded into 4 top-level columns)
-  #
-  # Note it returns an unnamed list of columns ready for duplicated()
-  key_columns <- distinct_key_columns(data[columns])
-
-  rows <- if (length(key_columns) == 0L) {
-    # Sometimes an input data.frame will have no columns but several rows.
-    # In this case, we just grab the first input row directly when one exists.
-    seq_len(min(nrow(data), 1L))
+  # and multidimensional arrays. Distinct_key_columns and distict_key_rows
+  # helps
+  n_rows <- nrow(data)
+  rows <- if (n_rows < 2L) {
+    # If theres only 0 or 1 rows just return all. By definition they are unique.
+    seq_len(n_rows)
   } else {
-    # Give the prepared list data-frame attributes so duplicated()
-    # compares rows. Calling data.frame() here would expand a list column
-    # into several columns which we do NOT want.
-    # structure() keeps each prepared column intact.
-    comparison <- structure(
-      key_columns,
-      names = as.character(seq_along(key_columns)),
-      row.names = seq_len(nrow(data)),
-      class = "data.frame"
-    )
-
-    # duplicated() flags later occurrences of each key. which() turns the
-    # unflagged entries into row positions in input order.
-    which(!duplicated(comparison))
+    distinct_key_rows(distinct_key_columns(data[columns]))
   }
 
   # keep_all changes what columns we return but not which rows survive.
   output_columns <- if (keep_all) seq_len(ncol(data)) else columns
 
-  # Slice the original data because the key_columns `comparison` table no longer
-  # has the original nested columns or array shapes. The shared helper also
-  # protects multidimensional arrays that plain data[rows, columns]
-  # can flatten, even with drop = FALSE.
   result <- slice_rows(data, rows, output_columns)
 
   # Base R reports a negative row-name count for automatically numbered
@@ -130,51 +107,119 @@ distinct <- function(data, columns = NULL, keep_all = FALSE) {
   result
 }
 
-# Input: selected columns as a data frame.
-# Output: an unnamed list of these exact same 'comparison columns' except:
-#   - A column containing a nested N-column data-frame will be expanded into
-#     two different top-level comparison columns
-#   - An array column with four values per row contributes four comparison
-#     columns, one for each position in the array slice.
-#   - A list column still jurst contributes one comparison column.
-#     If a row contains c(1, 2), that whole vector is compared as a single entry.
+# Takes a list of columns and return an integer of row positions that
+# identify the first row of for each distinct combination of comparison fields.
 #
-# This helps 'duplicated()' work more sensibly
+# `columns` should usually be calculated by `distinct_key_columns()`
+# and fed into this function.
+#
+distinct_key_rows <- function(columns) {
+  if (length(columns) == 0L) {
+    # A row with no comparison fields is equal to every other row.
+    return(1L)
+  }
+
+  # A value's first position is a shared integer code for all equal values.
+  can_match <- vapply(columns, distinct_can_match, logical(1))
+  columns[can_match] <- lapply(columns[can_match], function(x) match(x, x))
+  if (!all(can_match)) {
+    # Matching list or expression values can conflate different R types.
+    # Compare those fields structurally alongside the integer codes.
+    row_keys <- do.call(
+      Map,
+      c(list(list), columns[!can_match], columns[can_match])
+    )
+    return(which(!duplicated(row_keys)))
+  }
+
+  if (length(columns) == 1L) {
+    codes <- columns[[1L]]
+    return(which(codes == seq_along(codes)))
+  }
+
+  # Stable radix ordering puts each key's first input row at the start of its
+  # run. Compare neighboring codes, then return positions in input order.
+  ordered <- do.call(order, c(columns, list(method = "radix")))
+  changed <- Reduce(`|`, lapply(columns, function(x) diff(x[ordered]) != 0L))
+  sort.int(ordered[c(TRUE, changed)], method = "radix")
+}
+
+distinct_can_match <- function(column) {
+  if (!is.object(column)) {
+    return(is.atomic(column))
+  }
+
+  # A class-specific mtfrm() method supplies the values used by match().
+  # The default method formats objects as text and can lose distinctions.
+  if (!exists("mtfrm", envir = baseenv(), inherits = FALSE)) {
+    return(FALSE)
+  }
+  any(vapply(
+    class(column),
+    function(class_name) {
+      !is.null(utils::getS3method("mtfrm", class_name, optional = TRUE))
+    },
+    logical(1)
+  ))
+}
+
+# Iteratively expand each of the columns distinctness will be based on.
+#
+# Input:
+#   - `columms` is a data frame with the set of columns to base.
+#      uniqueness on. Some of these may be list-columns or nested data-frame
+#      cols.
+#
+# What it does
+#   - go through each data.frame column.
+#   - If that column is a  multidimensional datastructure (3d array / nested df
+#   / etc.) then recursively split it into a multiple columns.
+#
+# Output:
+#   - an unnamed list with 1 element for every column we'll compute uniqueness
+#   based on. Any nested data.frame cols or other multidimensional cols in the
+#   input dataframe will be split into multiple different entries on this list
+#   (1 per col).
 distinct_key_columns <- function(columns) {
-  # Each selected column can contribute several comparison columns.
-  # Keep those contributions in separate lists until we can join them
-  # without unpacking the values stored inside list columns.
   parts <- lapply(columns, function(column) {
     if (is.data.frame(column)) {
-      # A packed data frame contributes its columns, such as city and
-      # postcode. Going through those columns drops the packed frame's
-      # row labels and also handles another packed frame inside it.
+      # Compare the fields of a packed frame without the frame's row names.
       return(distinct_key_columns(column))
     }
 
-    if (!is.array(column)) {
-      # An ordinary column already has one value per row. In a list
-      # column, that value may itself be a vector or another object.
-      # Wrap the entire column so its individual entries stay intact.
-      return(list(column))
+    if (is.array(column)) {
+      # Reshape without coercion so an explicit NA factor level stays
+      # distinguishable from a missing factor code.
+      shape <- dim(column)
+      dim(column) <- c(shape[1L], prod(shape[-1L]))
+      fields <- lapply(seq_len(ncol(column)), function(i) column[, i])
+      return(distinct_key_columns(fields))
     }
 
-    # The first array dimension identifies input rows. Combine the
-    # remaining dimensions into matrix columns. For example, an array
-    # of shape n x 2 x 2 contributes four values per row, so it becomes
-    # an n-row matrix with four columns. Giving both sizes explicitly
-    # also handles arrays with zero rows or an empty trailing dimension.
-    shape <- dim(column)
-    components <- matrix(
-      column,
-      nrow = shape[1L],
-      ncol = prod(shape[-1L])
-    )
-    lapply(seq_len(ncol(components)), function(i) components[, i])
+    # Version ranks ignore trailing zero components. POSIXlt calendar fields
+    # can differ even when two values represent the same instant.
+    if (inherits(column, "numeric_version")) {
+      return(list(xtfrm(column)))
+    }
+    if (inherits(column, "POSIXlt")) {
+      return(list(as.double(as.POSIXct(column))))
+    }
+
+    if (
+      inherits(column, c("factor", "Date", "POSIXct", "difftime")) ||
+        identical(class(column), "AsIs")
+    ) {
+      column <- unclass(column)
+    }
+
+    if (is.complex(column) && !is.object(column)) {
+      # match() can collapse complex values with different missing components.
+      return(list(Re(column), Im(column)))
+    }
+
+    list(column)
   })
 
-  # Join the lists of comparison columns one level deep. Recursive
-  # unlisting would also unpack values inside list columns, which would
-  # lose the boundary between one row's value and the next.
+  # Keep each list column intact when joining the comparison fields.
   unlist(parts, recursive = FALSE, use.names = FALSE)
 }
