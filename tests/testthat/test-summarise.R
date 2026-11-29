@@ -1,18 +1,27 @@
 test_that("grouped summarise passes intact array slices to its callback", {
   data <- data.frame(group = c("a", "b", "a"))
   data$payload <- array(
-    1:6, c(3L, 1L, 2L), dimnames = list(letters[1:3], "x", c("a", "b"))
+    1:6,
+    c(3L, 1L, 2L),
+    dimnames = list(letters[1:3], "x", c("a", "b"))
   )
   expected <- list(
     a = data$payload[c(1L, 3L), , , drop = FALSE],
     b = data$payload[2L, , , drop = FALSE]
   )
 
-  result <- summarise(data, function(d) {
-    list(intact = identical(d$payload, expected[[d$group[[1L]]]]))
-  }, by = "group")
+  result <- summarise(
+    data,
+    function(d) {
+      list(intact = identical(d$payload, expected[[d$group[[1L]]]]))
+    },
+    by = "group"
+  )
 
-  expect_identical(result, data.frame(group = c("a", "b"), intact = c(TRUE, TRUE)))
+  expect_identical(
+    result,
+    data.frame(group = c("a", "b"), intact = c(TRUE, TRUE))
+  )
 })
 
 test_that("summarise happy path works (ungrouped)", {
@@ -1729,7 +1738,11 @@ test_that("summarise warns about row-wise evaluation and honours by", {
   )
 
   expect_warning(
-    result <- summarise(data, function(group) list(n = nrow(group)), by = "team"),
+    result <- summarise(
+      data,
+      function(group) list(n = nrow(group)),
+      by = "team"
+    ),
     "dfx ignores the row-wise evaluation mode",
     fixed = TRUE
   )
@@ -1743,9 +1756,32 @@ test_that("summarise warns once for an empty rowwise input grouped by a key", {
   )
 
   expect_warning(
-    result <- summarise(data, function(group) list(n = nrow(group)), by = "team"),
+    result <- summarise(
+      data,
+      function(group) list(n = nrow(group)),
+      by = "team"
+    ),
     "dfx ignores the row-wise evaluation mode",
     fixed = TRUE
   )
   expect_identical(result, data.frame(team = character(), n = integer()))
+})
+
+test_that("grouped summarise preserves source row names in its callback", {
+  # Q: Should `f(d)` have access to the rownames of the data.frame?
+  # A: Yes - and this test pins that behaviour.
+  data <- data.frame(group = c("a", "b", "a"))
+
+  # Function just collapses rownames into strings
+  fun <- function(d) {
+    list(source_rows = paste(rownames(d), collapse = ","))
+  }
+
+  result <- summarise(
+    data,
+    fun = fun,
+    by = "group"
+  )
+
+  expect_identical(result$source_rows, c("1,3", "2"))
 })
