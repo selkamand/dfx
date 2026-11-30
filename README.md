@@ -19,9 +19,12 @@ size](https://img.shields.io/github/languages/code-size/selkamand/dfx.svg)](http
 commit](https://img.shields.io/github/last-commit/selkamand/dfx)
 <!-- badges: end -->
 
-dfx is a data.frame transformation package with a tidy-like interface
-but written in base-R without non-standard evaluation. Designed as a
-lightweight and stable dependency for R package development.
+dfx is a data manipulation library with a tidy-like interface but
+written in base R without non-standard evaluation, variable arguments or
+build-time dependencies. Designed as a lightweight and stable dependency
+for R package development.
+
+> \[!WARNING\] Do not depend on this package until its on CRAN.
 
 ## Installation
 
@@ -196,20 +199,93 @@ fct_expand(cylinders, "10")
 Ensure PRs are formatted with
 [air](https://posit-dev.github.io/air/formatter.html).
 
-## Deciding when to use dfx
+## Design Philosophy
 
-**Performing a data analysis for research / datavis:**
+Taking a dependency often feels risky. Will this package make mine
+harder to install? Will it deprecate functions I use? Does it provide
+enough functionality to be worth taking?
 
-- Consider using the tidyverse/data.table instead
+`dfx` attempts to be the safest data manipulation dependency you can
+take. It is designed to have:
 
-**Developing a package with only base R dependencies:**
+1.  **No dependencies aside from the R interpreter**. This includes
+    build-time dependencies!! You **NEVER** need compilers to install
+    `dfx`, on any platform. This is the most unique feature of `dfx`.  
+    Most popular R data frame manipulation packages (dplry / data.table
+    / collapse) have a non R build-time dependency.
+2.  **No deprecation**. Updates provide bug fixes and features but NEVER
+    drop support for an exported function. We solemnly swear to never
+    push deprecation warnings through your package which break your
+    exposed behaviour. Any code you write with dfx works forever (unless
+    you depend on a bug, so please be sensible). If we ever add a
+    function you should use instead of some existing one, we’ll mention
+    it in the roxygen comment and leave it there. You get to decide
+    whether you want to ‘upgrade’.
+3.  **No non-standard evaluation**. Non-standard evaluation is a great
+    feature of R and invaluable during interactive data exploration. But
+    dfx is not for interactive data exploration. Its for building
+    software that lives forever, which IMHO is easier without
+    non-standard eval. Every variable you supply to a `dfx` function is
+    exactly that, a variable, never a column name.
+4.  **Batteries included**. I love small packages that do one thing
+    well. So why is dfx giant?  
+    Why does it include helpers to manipulate data frames but also
+    factors and other vectors? I would argue that dfx still does just
+    one thing - data manipulation. How often do you really filter a data
+    frame and not also have to mess about with factors? or change
+    rownames to colnames? or reshape data? For me, data frame and factor
+    manipulation always go together, so keeping a more complete set of
+    data manipulations in the one package feels appropriate. It speeds
+    up development, reuse of internal helpers, and minimises the total
+    exposed interface compared to a universe approach.
+5.  **No variable arguments (`...`)**. Should a function be able to say
+    ‘I will accept any argument you send without complaining’? …
+    definitely. Just not in dfx, which is all about strictness and
+    maintainablility. Turns out when you ban non-standard evaluation
+    from your package there is no glaring need for variable arg support
+6.  **No `group_by`**. You never have to wonder whether `summarise` or
+    `filter` are being applied groupwise. There is one way to specify
+    grouping, and its through a `by` argument of functions that support
+    it.
 
-- data.table is blazingly fast, stable, and if installing from CRAN all
-  you need is R. I highly recommend it for package dev. It also includes
-  c code so if you have to compile from source you may need additional
-  packages.
+**A note on speed**
 
-**Developing a package from a tidyverse style analysis:**
+dfx will never be as fast as data.table or even dplyr. It will always be
+pure R. We do not use any custom C, C++ or rust to speed up operations.
+This is an intentional decision. Our implementation is focus on making
+`dfx` barely feel like a dependency, because you just know it will
+install on every platform.
+
+## Alternatives to dfx
+
+The R dev community is awesome. Many other solutions exist with
+different design philosophies.
+
+**Performing a data analysis in a research environment:**
+
+You’re probably under a sever time-crunch and just need to ask a bunch
+of questions to your data. Who cares how large the dependency tree is,
+you can just throw it in venv or create an image to ensure
+reproducibility.
+
+- The tidyverse is incredible for this. Please consider it.
+- data.table is great for speed, or if you dislike the tidyverse
+  grammar.
+- If you like data.table also check out rest of the `fastverse`.
+
+**Developing a package from scratch & minimising dependencies:**
+
+- data.table (yes, again). Its fast, stable, and when installing from
+  CRAN (on windows/mac) all you need is R. I highly recommend it for
+  package dev. It also includes c code so if you have to compile from
+  source you may need additional packages.
+- Want more of a drop-in replacement for dplyr? Try
+  [poorman](https://github.com/nathaneastwood/poorman). Its only
+  dependency is R (no c/c++) so its installable everywhere R is and is
+  pretty much a drop-in replacement for dplyr (supports  
+  the nonstandard eval that dfx will not).
+
+**Porting a tidyverse style research analysis into an R package:**
 
 - Theres nothing wrong with using dplyr and other tidyverse tools in
   packages. The tidyverse team is great at lifecycle management, so if
@@ -217,14 +293,5 @@ Ensure PRs are formatted with
   instructions long before any deprecated functions / approaches get
   removed. However, the APIs have historically been improved over time,
   changing much more than datatable, so expect to have to update your
-  packages every now and then. If you want your package to be set and
-  forget, data.table is a great option but you lose some of the great
-  tidyverse API design & porting can be a bit of work. dfx seeks to sit
-  between these. Expressive, functional design inspired by the
-  tidyverse, but without support for the non-standard evaluation that
-  IMHO makes interactive analysis speedy to write but package codebases
-  more difficult to reason about.
-
-dfx does not use any C, C++ or rust to speed up operations. This makes
-it substantially slower than data.table, but unbelievably easy to
-install from source on any platform.
+  packages every now and then.
+- Poorman is great base R drop-in replacement to dplyr.
