@@ -171,12 +171,19 @@ Will it deprecate functions I use? Does it provide enough functionality to be wo
 
 **A note on speed**
 
-dfx will never be as fast as data.table or even dplyr (probably ... for large datasets at least). 
+dfx will never be as fast as data.table or even dplyr. 
 It will always be pure R. We do not use any custom C, C++ or Rust to speed up operations. 
 This is an intentional decision.
 Our implementation focuses on making `dfx` barely feel like a dependency, because 
 you just know it will install on every platform.
 
+```{=gfm}
+> [!NOTE]
+> After some early benchmarks perhaps we should add nuance.
+> At the time of writing, some dfx operations outperform dplyr (arrange/filter/select) for small datasets (1000 rows). 
+> This is nothing to boast about but might be fun to examine why. My guess is the dplyr var-args or non-standard
+> eval makes you burn more time checking params, but then bigger datasets (1,000,000 rows) that time is inconsequential.
+```
 
 ## Alternatives to dfx
 

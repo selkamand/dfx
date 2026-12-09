@@ -38,7 +38,7 @@ remotes::install_github("selkamand/dfx")
 
 ## Quick Start
 
-Most **dfx** functions manipulate data frames
+Most **dfx** functions manipulate data frames:
 
 ``` r
 library(dfx)
@@ -152,7 +152,7 @@ column_to_rownames(cars_with_names, "model")
 #> Valiant           18.1   6  225 105 2.76 3.460 20.22  1  0    3    1
 ```
 
-**dfx** provides functions for working with vectors
+**dfx** provides functions for working with vectors:
 
 ``` r
 # Count unique observations in a vector
@@ -171,7 +171,7 @@ lead(1:5)
 #> [1]  2  3  4  5 NA
 ```
 
-**dfx** provides functions for manipulating factors (forcats-like)
+**dfx** even provides forcats-like functions for manipulating factors
 
 ``` r
 cylinders <- factor(minicars$cyl)
@@ -247,7 +247,7 @@ take. It is designed to have:
     ‘I will accept any argument you send without complaining’? …
     definitely. Just not in dfx, which is all about strictness and
     maintainability. Turns out when you ban non-standard evaluation from
-    your package there is no glaring need for variable arg support
+    your package there is no glaring need for variable arg support.
 6.  **No `group_by`**. You never have to wonder whether `summarise` or
     `filter` are being applied groupwise. There is one way to specify
     grouping, and it’s through a `by` argument of functions that support
@@ -260,6 +260,12 @@ pure R. We do not use any custom C, C++ or Rust to speed up operations.
 This is an intentional decision. Our implementation focuses on making
 `dfx` barely feel like a dependency, because you just know it will
 install on every platform.
+
+> [!NOTE]
+> After some early benchmarks perhaps we should add nuance.
+> At the time of writing, some dfx operations outperform dplyr (arrange/filter/select) for small datasets (1000 rows). 
+> This is nothing to boast about but might be fun to examine why. My guess is the dplyr var-args or non-standard
+> eval makes you burn more time checking params, but then bigger datasets (1,000,000 rows) that time is inconsequential.
 
 ## Alternatives to dfx
 
