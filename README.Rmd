@@ -182,7 +182,7 @@ you just know it will install on every platform.
 > After some early benchmarks perhaps we should add nuance.
 > At the time of writing, some dfx operations outperform dplyr (arrange/filter/select) for small datasets (1000 rows). 
 > This is nothing to boast about but might be fun to examine why. My guess is the dplyr var-args or non-standard
-> eval makes you burn more time checking params, but then bigger datasets (1,000,000 rows) that time is inconsequential.
+> eval makes you burn more time checking params, but for larger datasets (1,000,000 rows) that time is inconsequential.
 ```
 
 ## Alternatives to dfx
