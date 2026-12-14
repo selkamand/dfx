@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# dfx
+# dfx <img src="man/figures/logo.png" align="right" height="137" alt="" />
 
 <!-- badges: start -->
 
@@ -306,3 +306,12 @@ reproducibility.
   changing much more than data.table, so expect to have to update your
   packages every now and then.
 - Poorman is great base R drop-in replacement for dplyr.
+
+## AI disclosure
+
+This is not a vibe-coded project. We care deeply about the design and
+correctness of dfx. However, LLMs have been (and will continue to be)
+aggressively leveraged to support development in every imaginable way,
+including prototyping code, drafting tests, and reviewing PRs. Agents
+are not permitted to make a single autonomous commit as the final
+responsiblity for every line of code in this package is mine.
