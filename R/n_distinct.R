@@ -33,6 +33,11 @@ n_distinct <- function(x, na.rm = FALSE) {
     )
   }
 
+  if (is.data.frame(x)) {
+    call <- sys.call()
+    x <- ungroup_with_warning(x, call)
+  }
+
   if (na.rm) {
     x <- stats::na.omit(x)
   }

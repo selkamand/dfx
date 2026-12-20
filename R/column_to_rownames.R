@@ -19,7 +19,9 @@
 #'
 #' @export
 column_to_rownames <- function(data, column) {
-  assert_dataframe(data, call = sys.call())
+  call <- sys.call()
+  assert_dataframe(data, call = call)
+  data <- ungroup_with_warning(data, call)
 
   # Assert column is a string
   if (!is.character(column)) {
@@ -80,7 +82,8 @@ column_to_rownames <- function(data, column) {
     )
   }
 
-  row.names(data) <- row_names
-  data[[column]] <- NULL
-  data
+  result <- data
+  row.names(result) <- row_names
+  result[[column]] <- NULL
+  restore_df_attributes(result, data)
 }

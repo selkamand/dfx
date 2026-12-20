@@ -44,8 +44,7 @@ count <- function(data, columns, sort = FALSE, name = "n", drop = TRUE) {
     stop("'data' must be a data.frame")
   }
   call <- sys.call()
-  warn_if_grouped(data, call = call)
-  warn_if_rowwise(data, call = call)
+  data <- ungroup_with_warning(data, call)
 
   if (!is.vector(columns)) {
     stop(

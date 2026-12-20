@@ -1743,7 +1743,7 @@ test_that("summarise warns about row-wise evaluation and honours by", {
       function(group) list(n = nrow(group)),
       by = "team"
     ),
-    "dfx ignores the row-wise evaluation mode",
+    "dfx removes grouping added by `dplyr::rowwise()`",
     fixed = TRUE
   )
   expect_identical(result, data.frame(team = c("a", "b"), n = c(2L, 1L)))
@@ -1761,7 +1761,7 @@ test_that("summarise warns once for an empty rowwise input grouped by a key", {
       function(group) list(n = nrow(group)),
       by = "team"
     ),
-    "dfx ignores the row-wise evaluation mode",
+    "dfx removes grouping added by `dplyr::rowwise()`",
     fixed = TRUE
   )
   expect_identical(result, data.frame(team = character(), n = integer()))

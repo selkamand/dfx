@@ -27,17 +27,12 @@ distinct <- function(data, columns = NULL, keep_all = FALSE) {
   # We need to answer two separate questions: which rows are duplicated,
   # and which columns should appear in the result (based on keep_all).
 
-  # Save calling environment so errors thrown in internal helpers show
-  # `error in distinct()` not `error in internal_helper()`
+  # Save the public call so errors and warnings point to `distinct()`.
   call <- sys.call()
 
   # Assert data is a dataframe
-  assert_dataframe(
-    data,
-    call = call,
-    warn_grouped = TRUE,
-    warn_rowwise = TRUE
-  )
+  assert_dataframe(data, call = call)
+  data <- ungroup_with_warning(data, call)
 
   # keep_all must be either TRUE / FALSE. No exceptions.
   if (!is.logical(keep_all)) {
@@ -104,7 +99,7 @@ distinct <- function(data, columns = NULL, keep_all = FALSE) {
   if (.row_names_info(data) < 0L) {
     rownames(result) <- NULL
   }
-  result
+  restore_df_attributes(result, data)
 }
 
 # Takes a list of columns and return an integer of row positions that

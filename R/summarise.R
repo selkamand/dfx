@@ -94,12 +94,8 @@ summarise <- function(data, fun, by = NULL) {
   # `error in summarise()` not `error in internal_helper()`
   call <- sys.call()
 
-  assert_dataframe(
-    data,
-    call = call,
-    warn_grouped = TRUE,
-    warn_rowwise = TRUE
-  )
+  assert_dataframe(data, call = call)
+  data <- ungroup_with_warning(data, call)
 
   # Assert `fun` is a function
   if (!is.function(fun)) {

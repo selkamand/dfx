@@ -271,7 +271,7 @@ test_that("count warns about row-wise evaluation and counts by columns", {
 
   expect_warning(
     result <- count(data, columns = "id"),
-    "dfx ignores the row-wise evaluation mode",
+    "dfx removes grouping added by `dplyr::rowwise()`",
     fixed = TRUE
   )
   expect_identical(result$id, 1L)

@@ -438,7 +438,7 @@ test_that("distinct rejects duplicate entries in columns", {
   })
 })
 
-test_that("distinct warns about ignoring dplyr groups", {
+test_that("distinct warns and removes dplyr grouping", {
   data <- structure(
     data.frame(team = c("a", "b"), id = c(1L, 1L)),
     class = c("grouped_df", "data.frame")
@@ -446,10 +446,7 @@ test_that("distinct warns about ignoring dplyr groups", {
 
   expect_warning(
     result <- distinct(data, columns = "id"),
-    paste0(
-      "dfx ignores grouping added by `dplyr::group_by()`. ",
-      "For functions that support grouping, use the `by` argument."
-    ),
+    "dfx removes grouping added by `dplyr::group_by()`",
     fixed = TRUE
   )
   expect_identical(names(result), "id")
@@ -474,7 +471,7 @@ test_that("distinct compares a matrix key and an ordinary key together", {
   expect_identical(distinct(data, columns = c("group", "key")), expected)
 })
 
-test_that("distinct warns about ignoring dplyr row-wise evaluation", {
+test_that("distinct warns and removes dplyr row-wise evaluation", {
   data <- structure(
     data.frame(team = c("a", "b"), id = c(1L, 1L)),
     class = c("rowwise_df", "data.frame")
@@ -482,7 +479,8 @@ test_that("distinct warns about ignoring dplyr row-wise evaluation", {
 
   expect_warning(
     result <- distinct(data, columns = "id"),
-    "^dfx ignores the row-wise evaluation mode set by `dplyr::rowwise\\(\\)`$"
+    "dfx removes grouping added by `dplyr::rowwise()`",
+    fixed = TRUE
   )
   expect_identical(names(result), "id")
   expect_identical(result$id, 1L)

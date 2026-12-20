@@ -636,7 +636,7 @@ test_that("filter warns about row-wise evaluation and honours by", {
 
   expect_warning(
     result <- filter(data, function(group) nrow(group) == 2L, by = "team"),
-    "dfx ignores the row-wise evaluation mode",
+    "dfx removes grouping added by `dplyr::rowwise()`",
     fixed = TRUE
   )
   expect_identical(result$id, 1:2)

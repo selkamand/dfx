@@ -101,12 +101,15 @@ select <- function(data, columns) {
   assert_columns_sensible(columns, data, call = call)
 
   # Both subset and rename dataframe if 'columns' vector is named
+  result <- data[columns]
   if (!is.null(names(columns))) {
-    return(rename(data[columns], named_only(columns)))
+    result <- rename(result, named_only(columns))
   }
 
-  # Otherwise just subset the data.frame
-  return(data[columns])
+  # Add back any attributes from original dataframe that were dropped
+  result <- restore_df_attributes(result, data)
+
+  return(result)
 }
 
 #' Deprecated
