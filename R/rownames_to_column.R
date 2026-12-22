@@ -21,9 +21,7 @@
 #'
 #' @export
 rownames_to_column <- function(data, column) {
-  call <- sys.call()
-  assert_dataframe(data, call = call)
-  data <- ungroup_with_warning(data, call)
+  assert_dataframe(data, call = sys.call())
 
   if (!is.character(column)) {
     stop(
