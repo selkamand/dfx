@@ -273,3 +273,63 @@ test_that("column_to_rownames errors on data frames with no columns", {
     column_to_rownames(data, "id")
   })
 })
+
+test_that("column_to_rownames preserves custom frame attributes", {
+  data <- data.frame(id = c("row-b", "row-a"), value = 1:2)
+  attr(data, "source") <- "fixture"
+
+  expected <- data.frame(value = 1:2, row.names = c("row-b", "row-a"))
+  attr(expected, "source") <- "fixture"
+
+  expect_identical(dfx::column_to_rownames(data, "id"), expected)
+})
+
+test_that("column_to_rownames lets the subclass update grouping before setting row names", {
+  # Check that moving a grouping column into the row names updates the 'groups'
+  # attribute. A small data-frame subclass stands in for a
+  # grouped tibble so this test needs no tidyverse packages. Its `[` method
+  # updates the grouping when `id` is removed. dfx should use that result,
+  # then set the row names so the subset method cannot discard them.
+
+  data <- data.frame(
+    team = c("a", "a", "b"),
+    id = c("row-2", "row-1", "row-3"),
+    value = 1:3
+  )
+
+  # Make dataframe a grouped data frame subclass with group information stored
+  # in a 'groups' attribute.
+  class(data) <- c("dfx_grouped_probe", "data.frame")
+  attr(data, "groups") <- list(columns = c("team", "id"))
+  row_names_at_subset <- NULL
+
+  # Add a custom `[` subsetting method for our custom data frame subclass
+  # that checks if subset data.frame drops a column we group by
+  # and updates attributes accordingly.
+  register_frame_test_method("[", "dfx_grouped_probe", function(x, i) {
+    row_names_at_subset <<- rownames(x)
+    result <- NextMethod("[")
+    grouping_columns <- intersect(attr(x, "groups")$columns, names(result))
+    attr(result, "groups") <- list(
+      columns = grouping_columns,
+      rows = split(seq_len(nrow(result)), result$team)
+    )
+    result
+  })
+
+  result <- dfx::column_to_rownames(data, "id")
+
+  # The subset method should see the original row names. Assigning the new
+  # ones afterward prevents subsetting from discarding them.
+  expect_identical(row_names_at_subset, rownames(data))
+  expect_identical(rownames(result), data$id)
+
+  # Removing id leaves team as the only grouping column. The result should
+  # carry the metadata computed by the subclass's subset method.
+  expect_identical(class(result), class(data))
+  expect_identical(names(result), c("team", "value"))
+  expect_identical(
+    attr(result, "groups"),
+    list(columns = "team", rows = list(a = 1:2, b = 3L))
+  )
+})
