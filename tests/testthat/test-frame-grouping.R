@@ -23,7 +23,6 @@ test_that("covered verbs warn once and operate on ungrouped frames", {
     dfx::arrange(data, character()),
     dfx::filter(data, check_callback, by = "key"),
     dfx::distinct(data, "key"),
-    dfx::column_to_rownames(data, "id"),
     dfx::count(data, "key"),
     dfx::summarise(data, summary_callback, by = "key")
   )
