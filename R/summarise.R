@@ -95,7 +95,6 @@ summarise <- function(data, fun, by = NULL) {
   call <- sys.call()
 
   assert_dataframe(data, call = call)
-  data <- ungroup_with_warning(data, call)
 
   # Assert `fun` is a function
   if (!is.function(fun)) {
@@ -120,6 +119,22 @@ summarise <- function(data, fun, by = NULL) {
       func_arg_count(fun, dots = "count_as_0")
     )
   }
+
+  data <- ungroup_with_warning(
+    data,
+    call,
+    by = by,
+    message_template = paste0(
+      "dfx removes groups added by %s before summarising. ",
+      if (is.null(by)) {
+        "Use `by` to summarise within groups. "
+      } else {
+        "Summarisation instead uses the grouping columns you supplied in `by`. "
+      },
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
 
   if (is.null(by)) {
     return(summarise_ungrouped(data, fun, call = call))

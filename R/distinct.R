@@ -32,7 +32,15 @@ distinct <- function(data, columns = NULL, keep_all = FALSE) {
 
   # Assert data is a dataframe
   assert_dataframe(data, call = call)
-  data <- ungroup_with_warning(data, call)
+  data <- ungroup_with_warning(
+    data,
+    call,
+    message_template = paste0(
+      "dfx removes groups added by %s before selecting distinct rows. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
 
   # keep_all must be either TRUE / FALSE. No exceptions.
   if (!is.logical(keep_all)) {

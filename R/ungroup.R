@@ -48,7 +48,7 @@ strip_df_grouping <- function(data, grouping = df_grouping_classes(data)) {
 # Remove any stateful grouping attached to a data.frame by
 # dplyr::group_by or dplyr::rowwise() before a dfx verb (e.g. arrange /
 # summarise) runs and warn these groups are being ignored.
-ungroup_with_warning <- function(data, call) {
+ungroup_with_warning <- function(data, call, by, message_template = NULL) {
   grouping <- df_grouping_classes(data)
   if (!length(grouping)) {
     return(data)
@@ -57,13 +57,24 @@ ungroup_with_warning <- function(data, call) {
     grouped_df = "`dplyr::group_by()`",
     rowwise_df = "`dplyr::rowwise()`"
   )
-  warning(simpleWarning(
+  mode <- paste(modes[grouping], collapse = " and ")
+  advice <- if (missing(by)) {
+    "Call `dfx::ungroup()` explicitly to remove it before calling this function."
+  } else if (is.null(by)) {
+    "Use `by` to specify the grouping columns for this call."
+  } else {
+    "This operation uses the supplied `by` argument."
+  }
+  message <- if (!is.null(message_template)) {
+    sprintf(message_template, mode)
+  } else {
     paste0(
       "dfx removes grouping added by ",
-      paste(modes[grouping], collapse = " and "),
-      " before this operation. Call `dfx::ungroup()` explicitly to remove it before calling this function."
-    ),
-    call = call
-  ))
+      mode,
+      " before this operation. ",
+      advice
+    )
+  }
+  warning(simpleWarning(message, call = call))
   strip_df_grouping(data, grouping)
 }
