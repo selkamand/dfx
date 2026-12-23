@@ -6,7 +6,7 @@
 #' produced by `group_by()` or `rowwise()` will be respected,
 #' dfx functions warn that grouping attributes will be ignored and removed
 #' from the output data frame.
-#' `dfx::ungroup()` to make it possible to explicitly strip tidyverse
+#' `dfx::ungroup()` makes it possible to explicitly strip tidyverse
 #' attributes describing grouping and therefore avoid the warning without
 #' taking an additional dependency on dplyr.
 #'

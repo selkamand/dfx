@@ -19,7 +19,7 @@ To prevent users incorrectly assuming tidyverse groups
 produced by \code{group_by()} or \code{rowwise()} will be respected,
 dfx functions warn that grouping attributes will be ignored and removed
 from the output data frame.
-\code{dfx::ungroup()} to make it possible to explicitly strip tidyverse
+\code{dfx::ungroup()} makes it possible to explicitly strip tidyverse
 attributes describing grouping and therefore avoid the warning without
 taking an additional dependency on dplyr.
 }
