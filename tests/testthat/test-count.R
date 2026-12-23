@@ -271,7 +271,11 @@ test_that("count warns about row-wise evaluation and counts by columns", {
 
   expect_warning(
     result <- count(data, columns = "id"),
-    "dfx removes grouping added by `dplyr::rowwise()`",
+    paste0(
+      "dfx removes groups added by `dplyr::rowwise()` before counting. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    ),
     fixed = TRUE
   )
   expect_identical(result$id, 1L)

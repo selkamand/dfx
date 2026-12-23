@@ -636,8 +636,27 @@ test_that("filter warns about row-wise evaluation and honours by", {
 
   expect_warning(
     result <- filter(data, function(group) nrow(group) == 2L, by = "team"),
-    "dfx removes grouping added by `dplyr::rowwise()`",
+    paste0(
+      "dfx removes groups added by `dplyr::rowwise()` before filtering. ",
+      "Filtering instead uses the grouping columns you supplied in `by`. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    ),
     fixed = TRUE
   )
   expect_identical(result$id, 1:2)
+})
+
+test_that("filter suggests by when the input is grouped and by is omitted", {
+  data <- structure(data.frame(id = 1:2), class = c("grouped_df", "data.frame"))
+  condition <- tryCatch(filter(data, function(d) d$id > 1L), warning = identity)
+  expect_identical(
+    conditionMessage(condition),
+    paste0(
+      "dfx removes groups added by `dplyr::group_by()` before filtering. ",
+      "Use `by` to filter within groups. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
 })

@@ -23,17 +23,15 @@ test_that("covered verbs warn once and operate on ungrouped frames", {
     dfx::arrange(data, character()),
     dfx::filter(data, check_callback, by = "key"),
     dfx::distinct(data, "key"),
-    dfx::rownames_to_column(data, "row"),
     dfx::column_to_rownames(data, "id"),
     dfx::count(data, "key"),
-    dfx::summarise(data, summary_callback, by = "key"),
-    dfx::n_distinct(data)
+    dfx::summarise(data, summary_callback, by = "key")
   )
 
   for (operation in operations) {
     grouping_warnings <- list()
     result <- withCallingHandlers(eval(operation), warning = function(warning) {
-      if (startsWith(conditionMessage(warning), "dfx removes grouping")) {
+      if (startsWith(conditionMessage(warning), "dfx removes group")) {
         grouping_warnings[[length(grouping_warnings) + 1L]] <<- warning
       } else {
         expect_match(
@@ -51,11 +49,25 @@ test_that("covered verbs warn once and operate on ungrouped frames", {
       "`dplyr::group_by()` and `dplyr::rowwise()`",
       fixed = TRUE
     )
-    expect_match(
-      conditionMessage(grouping_warnings[[1L]]),
-      "`dfx::ungroup()`",
-      fixed = TRUE
-    )
+    if (identical(operation[[1L]], quote(dfx::filter))) {
+      expect_match(
+        conditionMessage(grouping_warnings[[1L]]),
+        "Filtering instead uses the grouping columns you supplied in `by`.",
+        fixed = TRUE
+      )
+    } else if ("by" %in% names(operation)) {
+      expect_match(
+        conditionMessage(grouping_warnings[[1L]]),
+        "Summarisation instead uses the grouping columns you supplied in `by`.",
+        fixed = TRUE
+      )
+    } else {
+      expect_match(
+        conditionMessage(grouping_warnings[[1L]]),
+        "`dfx::ungroup()`",
+        fixed = TRUE
+      )
+    }
     check_callback(result)
 
     operation[[2L]] <- quote(plain)
@@ -77,6 +89,19 @@ test_that("covered verbs warn once and operate on ungrouped frames", {
     c(2L, 1L)
   )
   expect_identical(class(data), c("grouped_df", "rowwise_df", "data.frame"))
+})
+
+test_that("arrange explains how to silence its grouping warning", {
+  data <- structure(data.frame(key = 1L), class = c("grouped_df", "data.frame"))
+  condition <- tryCatch(dfx::arrange(data, "key"), warning = identity)
+  expect_identical(
+    conditionMessage(condition),
+    paste0(
+      "dfx removes groups added by `dplyr::group_by()` before sorting. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
 })
 
 test_that("rename checks its name map before forcing data", {

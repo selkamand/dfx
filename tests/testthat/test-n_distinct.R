@@ -82,6 +82,18 @@ test_that("n_distinct() counts unique nested list values", {
   )
 })
 
+test_that("n_distinct counts across grouped and rowwise inputs without warning", {
+  data <- data.frame(key = c("a", "a", "b", "b"), value = c(1L, 1L, NA, 2L))
+  for (grouping in c("grouped_df", "rowwise_df")) {
+    grouped <- data
+    class(grouped) <- c(grouping, class(data))
+    expect_warning(result <- n_distinct(grouped), NA)
+    expect_equal(result, 3L)
+    expect_warning(result <- n_distinct(grouped, na.rm = TRUE), NA)
+    expect_equal(result, 2L)
+  }
+})
+
 test_that("n_distinct() generates useful errors", {
   expect_snapshot(error = TRUE, {
     n_distinct()

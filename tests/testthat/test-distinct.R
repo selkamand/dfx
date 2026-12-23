@@ -446,7 +446,11 @@ test_that("distinct warns and removes dplyr grouping", {
 
   expect_warning(
     result <- distinct(data, columns = "id"),
-    "dfx removes grouping added by `dplyr::group_by()`",
+    paste0(
+      "dfx removes groups added by `dplyr::group_by()` before selecting distinct rows. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    ),
     fixed = TRUE
   )
   expect_identical(names(result), "id")
@@ -479,7 +483,7 @@ test_that("distinct warns and removes dplyr row-wise evaluation", {
 
   expect_warning(
     result <- distinct(data, columns = "id"),
-    "dfx removes grouping added by `dplyr::rowwise()`",
+    "dfx removes groups added by `dplyr::rowwise()` before selecting distinct rows.",
     fixed = TRUE
   )
   expect_identical(names(result), "id")
