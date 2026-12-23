@@ -40,3 +40,32 @@ test_that("ungroup rejects non-frame inputs at the public call", {
     dfx::ungroup(1L)
   })
 })
+
+test_that("ungroup_with_warning supplies its default warning without a template", {
+  plain <- data.frame(value = 1L)
+  grouped <- structure(
+    plain,
+    class = c("grouped_df", "data.frame"),
+    groups = list(1L)
+  )
+  call <- quote(ungroup_with_warning(grouped))
+  warnings <- list()
+  result <- withCallingHandlers(
+    ungroup_with_warning(grouped, call = call),
+    warning = function(condition) {
+      warnings[[length(warnings) + 1L]] <<- condition
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  expect_length(warnings, 1L)
+  expect_identical(conditionCall(warnings[[1L]]), call)
+  expect_identical(
+    conditionMessage(warnings[[1L]]),
+    paste0(
+      "dfx removes grouping added by `dplyr::group_by()` before this operation. ",
+      "Call `dfx::ungroup()` explicitly to remove it before calling this function."
+    )
+  )
+  expect_identical(result, plain)
+})
