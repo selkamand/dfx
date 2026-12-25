@@ -223,3 +223,13 @@ test_that("rownames_to_column rejects an existing column name", {
   })
   expect_identical(data, original)
 })
+test_that("rownames_to_column leaves grouping to the frame methods", {
+  data <- data.frame(value = 1:2, row.names = c("r2", "r1"))
+  for (grouping in c("grouped_df", "rowwise_df")) {
+    class(data) <- c(grouping, "data.frame")
+    expect_warning(result <- rownames_to_column(data, "id"), NA)
+    expect_identical(class(result), class(data))
+    expect_identical(result$id, c("r2", "r1"))
+    expect_identical(rownames(result), c("1", "2"))
+  }
+})

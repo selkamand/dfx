@@ -44,8 +44,15 @@ count <- function(data, columns, sort = FALSE, name = "n", drop = TRUE) {
     stop("'data' must be a data.frame")
   }
   call <- sys.call()
-  warn_if_grouped(data, call = call)
-  warn_if_rowwise(data, call = call)
+  data <- ungroup_with_warning(
+    data,
+    call,
+    message_template = paste0(
+      "dfx removes groups added by %s before counting. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
 
   if (!is.vector(columns)) {
     stop(

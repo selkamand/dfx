@@ -44,7 +44,8 @@ keep_rows <- function(data, keep) {
     )
   }
 
-  slice_rows(data, keep)
+  result <- slice_rows(data, keep)
+  restore_df_attributes(result, data)
 }
 
 #' Filter rows using a data frame predicate
@@ -85,12 +86,7 @@ filter <- function(data, fun, by = NULL) {
   # `error in filter()` not `error in internal_helper()`
   call <- sys.call()
 
-  assert_dataframe(
-    data,
-    call = call,
-    warn_grouped = TRUE,
-    warn_rowwise = TRUE
-  )
+  assert_dataframe(data, call = call)
 
   # Assert `fun` is a function
   if (!is.function(fun)) {
@@ -115,6 +111,22 @@ filter <- function(data, fun, by = NULL) {
       func_arg_count(fun, dots = "count_as_0")
     )
   }
+
+  data <- ungroup_with_warning(
+    data,
+    call,
+    by = by,
+    message_template = paste0(
+      "dfx removes groups added by %s before filtering. ",
+      if (is.null(by)) {
+        "Use `by` to filter within groups. "
+      } else {
+        "Filtering instead uses the grouping columns you supplied in `by`. "
+      },
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
 
   # Create logical filter mask based on `by` if supplied
   bool_vector <- if (is.null(by)) {
@@ -165,5 +177,6 @@ filter <- function(data, fun, by = NULL) {
     )
   }
 
-  slice_rows(data, bool_vector, reset_automatic_rownames = TRUE)
+  result <- slice_rows(data, bool_vector, reset_automatic_rownames = TRUE)
+  restore_df_attributes(result, data)
 }

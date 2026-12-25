@@ -19,7 +19,8 @@
 #'
 #' @export
 column_to_rownames <- function(data, column) {
-  assert_dataframe(data, call = sys.call())
+  call <- sys.call()
+  assert_dataframe(data, call = call)
 
   # Assert column is a string
   if (!is.character(column)) {
@@ -80,7 +81,15 @@ column_to_rownames <- function(data, column) {
     )
   }
 
-  row.names(data) <- row_names
-  data[[column]] <- NULL
-  data
+  # We used to delete the column using data[[column]] <- NULL
+  # but we have now changed to use data[columns_to_keep] because some
+  # dataframe subclasses (like grouped tibbles) include custom `[` methods
+  # that will update attributes based on which columns are kept
+  # (e.g. ungrouping the dataframe if grouping column is removed).
+  # This new approach lets the custom subclass `[` method handle column selection
+  # so our function respects its attribute changes.
+  remaining_columns <- setdiff(seq_along(data), match(column, colnames(data)))
+  result <- data[remaining_columns]
+  row.names(result) <- row_names
+  restore_df_attributes(result, data)
 }

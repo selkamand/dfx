@@ -47,12 +47,13 @@ rownames_to_column <- function(data, column) {
     )
   }
 
-  data[[column]] <- row.names(data)
+  result <- data
+  result[[column]] <- row.names(data)
 
   # Reorder by position to put the new column first.
-  data <- data[c(ncol(data), seq_len(ncol(data) - 1L))]
+  result <- result[c(ncol(result), seq_len(ncol(result) - 1L))]
 
   # Reset row names so the values live only in the new column.
-  row.names(data) <- NULL
-  data
+  row.names(result) <- NULL
+  restore_df_attributes(result, data)
 }

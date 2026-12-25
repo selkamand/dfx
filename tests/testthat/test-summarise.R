@@ -1743,10 +1743,32 @@ test_that("summarise warns about row-wise evaluation and honours by", {
       function(group) list(n = nrow(group)),
       by = "team"
     ),
-    "dfx ignores the row-wise evaluation mode",
+    paste0(
+      "dfx removes groups added by `dplyr::rowwise()` before summarising. ",
+      "Summarisation instead uses the grouping columns you supplied in `by`. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    ),
     fixed = TRUE
   )
   expect_identical(result, data.frame(team = c("a", "b"), n = c(2L, 1L)))
+})
+
+test_that("summarise suggests by when the input is grouped and by is omitted", {
+  data <- structure(data.frame(id = 1:2), class = c("grouped_df", "data.frame"))
+  condition <- tryCatch(
+    summarise(data, function(d) list(n = nrow(d))),
+    warning = identity
+  )
+  expect_identical(
+    conditionMessage(condition),
+    paste0(
+      "dfx removes groups added by `dplyr::group_by()` before summarising. ",
+      "Use `by` to summarise within groups. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
 })
 
 test_that("summarise warns once for an empty rowwise input grouped by a key", {
@@ -1761,7 +1783,7 @@ test_that("summarise warns once for an empty rowwise input grouped by a key", {
       function(group) list(n = nrow(group)),
       by = "team"
     ),
-    "dfx ignores the row-wise evaluation mode",
+    "dfx removes groups added by `dplyr::rowwise()` before summarising.",
     fixed = TRUE
   )
   expect_identical(result, data.frame(team = character(), n = integer()))

@@ -48,7 +48,16 @@
 #' @export
 arrange <- function(data, columns, locale = "C") {
   call <- sys.call()
-  assert_dataframe(data, call = call, warn_grouped = TRUE)
+  assert_dataframe(data, call = call)
+  data <- ungroup_with_warning(
+    data,
+    call,
+    message_template = paste0(
+      "dfx removes groups added by %s before sorting. ",
+      "To silence this warning, call `dfx::ungroup()` on your input data frame ",
+      "to explicitly remove any tidyverse groups before passing it to dfx functions."
+    )
+  )
   assert_columns_sensible(columns, data, call = call)
 
   if (anyNA(names(columns)) || any(!names(columns) %in% c("", "..DeSc.."))) {
@@ -126,5 +135,6 @@ arrange <- function(data, columns, locale = "C") {
   }
 
   orders <- do.call(order, keys)
-  slice_rows(data, orders, reset_automatic_rownames = TRUE)
+  result <- slice_rows(data, orders, reset_automatic_rownames = TRUE)
+  restore_df_attributes(result, data)
 }
