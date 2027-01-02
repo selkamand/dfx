@@ -21,7 +21,6 @@ Subset a data frame using an already computed logical vector.
 Differences from \code{dplyr::filter()} include:
 \itemize{
 \item \code{keep} is a computed logical vector, rather than a data-masked expression.
-\item Missing values in \code{keep} cause an error rather than dropping those rows.
 \item The mask applies to the whole data frame; it is not evaluated within groups.
 }
 }

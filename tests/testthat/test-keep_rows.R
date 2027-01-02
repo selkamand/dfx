@@ -125,17 +125,15 @@ test_that("keep_rows rejects every mask length other than the row count", {
   }
 })
 
-test_that("keep_rows rejects missing mask values and reports their count", {
+test_that("keep_rows drops missing mask entries", {
   data <- make_keep_rows_data()
 
-  expect_error(
-    keep_rows(data, c(TRUE, NA, FALSE, FALSE)),
-    "`keep` contains 1 missing values",
-    fixed = TRUE
+  expect_identical(
+    keep_rows(data, c(NA, TRUE, FALSE, TRUE)),
+    data[c(2L, 4L), , drop = FALSE]
   )
-  expect_error(
-    keep_rows(data, c(NA, TRUE, FALSE, NA)),
-    "`keep` contains 2 missing values",
-    fixed = TRUE
+  expect_identical(
+    keep_rows(data, rep(NA, nrow(data))),
+    data[FALSE, , drop = FALSE]
   )
 })

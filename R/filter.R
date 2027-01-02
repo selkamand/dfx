@@ -10,7 +10,6 @@
 #' @details
 #' Differences from `dplyr::filter()` include:
 #'  - `keep` is a computed logical vector, rather than a data-masked expression.
-#'  - Missing values in `keep` cause an error rather than dropping those rows.
 #'  - The mask applies to the whole data frame; it is not evaluated within groups.
 #'
 #' @examples
@@ -36,14 +35,7 @@ keep_rows <- function(data, keep) {
       "]"
     )
   }
-  if (anyNA(keep)) {
-    stop(
-      "`keep` contains ",
-      sum(is.na(keep)),
-      " missing values. All values of `keep` must be TRUE/FALSE"
-    )
-  }
-
+  keep[is.na(keep)] <- FALSE
   result <- slice_rows(data, keep)
   restore_df_attributes(result, data)
 }
@@ -63,8 +55,6 @@ keep_rows <- function(data, keep) {
 #' Differences from `dplyr::filter()` include:
 #'  - `fun` receives the full data frame instead of a data-masked
 #'    expression.
-#'  - Missing values in the result of `fun` cause an error rather than dropping
-#'    those rows.
 #'  - When `by` is supplied function must return EXACTLY 1 logical value per group whereas
 #'    dplyr::filter allows it.
 #'    E.g. `iris[iris$Petal.Width > 0.3,] == dplyr::filter(iris, Petal.Width > 0.4, .by = Species)` whereas
@@ -169,13 +159,8 @@ filter <- function(data, fun, by = NULL) {
       "]"
     )
   }
-  if (anyNA(bool_vector)) {
-    stop(
-      "`fun` returned ",
-      sum(is.na(bool_vector)),
-      " missing values. All values returned by `fun` must be TRUE/FALSE"
-    )
-  }
+
+  bool_vector[is.na(bool_vector)] <- FALSE
 
   result <- slice_rows(data, bool_vector, reset_automatic_rownames = TRUE)
   restore_df_attributes(result, data)

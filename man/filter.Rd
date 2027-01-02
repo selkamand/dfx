@@ -25,8 +25,6 @@ Differences from \code{dplyr::filter()} include:
 \itemize{
 \item \code{fun} receives the full data frame instead of a data-masked
 expression.
-\item Missing values in the result of \code{fun} cause an error rather than dropping
-those rows.
 \item When \code{by} is supplied function must return EXACTLY 1 logical value per group whereas
 dplyr::filter allows it.
 E.g. \code{iris[iris$Petal.Width > 0.3,] == dplyr::filter(iris, Petal.Width > 0.4, .by = Species)} whereas
