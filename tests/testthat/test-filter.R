@@ -266,16 +266,45 @@ test_that("filter rejects a long predicate result", {
   })
 })
 
-test_that("filter reports one missing predicate value", {
-  expect_snapshot(error = TRUE, cran = TRUE, {
-    filter(make_filter_data(), function(d) c(TRUE, NA, FALSE, FALSE))
-  })
+test_that("filter drops rows whose evaluated condition is missing", {
+  data <- make_filter_data()
+
+  expect_identical(
+    filter(data, function(d) d$value > 20),
+    data[3:4, , drop = FALSE]
+  )
+  expect_identical(
+    filter(data, function(d) !(d$value > 20)),
+    data[1L, , drop = FALSE]
+  )
+  expect_identical(
+    filter(data, function(d) d$value > 20 | is.na(d$value)),
+    data[2:4, , drop = FALSE]
+  )
 })
 
-test_that("filter reports two missing predicate values", {
-  expect_snapshot(error = TRUE, cran = TRUE, {
-    filter(make_filter_data(), function(d) c(NA, TRUE, FALSE, NA))
-  })
+test_that("filter returns zero rows when all predicate values are missing", {
+  data <- make_filter_data()
+
+  expect_identical(
+    filter(data, function(d) rep(NA, nrow(d))),
+    data[FALSE, , drop = FALSE]
+  )
+})
+
+test_that("missing predicate values still require a valid type and length", {
+  data <- make_filter_data()
+
+  expect_error(
+    filter(data, function(d) rep(NA_real_, nrow(d))),
+    "`fun` must return a logical vector",
+    fixed = TRUE
+  )
+  expect_error(
+    filter(data, function(d) NA),
+    "`fun` must return a vector with one value for each row",
+    fixed = TRUE
+  )
 })
 
 test_that("filter reports errors raised by the predicate", {
@@ -603,14 +632,14 @@ test_that("grouped filter identifies the group with two results", {
   })
 })
 
-test_that("grouped filter rejects missing predicate values", {
-  expect_snapshot(error = TRUE, cran = TRUE, {
-    filter(
-      make_grouped_filter_data(),
-      function(d) if (d$group[[1L]] == "a") NA else TRUE,
-      by = "group"
-    )
-  })
+test_that("grouped filter drops groups whose decision is missing", {
+  data <- make_grouped_filter_data()
+  data$value[2L] <- NA_real_
+
+  expect_identical(
+    filter(data, function(d) mean(d$value) < 40, by = "group"),
+    data[c(1L, 3L), , drop = FALSE]
+  )
 })
 
 test_that("grouped filter errors identify multiple grouping values", {

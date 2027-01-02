@@ -168,22 +168,6 @@
       Error in `filter()`:
       ! `fun` must return a vector with one value for each row in `data`. Length of returned vector: [5] != Rows in `data` [4]
 
-# filter reports one missing predicate value
-
-    Code
-      filter(make_filter_data(), function(d) c(TRUE, NA, FALSE, FALSE))
-    Condition
-      Error in `filter()`:
-      ! `fun` returned 1 missing values. All values returned by `fun` must be TRUE/FALSE
-
-# filter reports two missing predicate values
-
-    Code
-      filter(make_filter_data(), function(d) c(NA, TRUE, FALSE, NA))
-    Condition
-      Error in `filter()`:
-      ! `fun` returned 2 missing values. All values returned by `fun` must be TRUE/FALSE
-
 # filter reports errors raised by the predicate
 
     Code
@@ -333,15 +317,6 @@
     Condition
       Error in `filter()`:
       ! `fun` must return exactly one logical value per group but instead returned 2 logical values for Group (`group` = "a")
-
-# grouped filter rejects missing predicate values
-
-    Code
-      filter(make_grouped_filter_data(), function(d) if (d$group[[1L]] ==
-      "a") NA else TRUE, by = "group")
-    Condition
-      Error in `filter()`:
-      ! `fun` returned 2 missing values. All values returned by `fun` must be TRUE/FALSE
 
 # grouped filter errors identify multiple grouping values
 

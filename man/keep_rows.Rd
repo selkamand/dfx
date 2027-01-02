@@ -21,8 +21,13 @@ Subset a data frame using an already computed logical vector.
 Differences from \code{dplyr::filter()} include:
 \itemize{
 \item \code{keep} is a computed logical vector, rather than a data-masked expression.
-\item Missing values in \code{keep} cause an error rather than dropping those rows.
 \item The mask applies to the whole data frame; it is not evaluated within groups.
+}
+
+Handling missing values (NA):
+\itemize{
+\item \code{keep_rows()} keeps a row only when its corresponding value in \code{keep} is
+\strong{unambiguously} TRUE, so an NA value is treated like FALSE.
 }
 }
 \examples{
