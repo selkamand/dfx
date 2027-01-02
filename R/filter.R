@@ -12,6 +12,10 @@
 #'  - `keep` is a computed logical vector, rather than a data-masked expression.
 #'  - The mask applies to the whole data frame; it is not evaluated within groups.
 #'
+#' Handling missing values (NA):
+#' - `keep_rows()` keeps a row only when its corresponding value in `keep` is
+#' **unambiguously** TRUE, so an NA value is treated like FALSE.
+#'
 #' @examples
 #' keep_rows(mtcars, keep = mtcars$mpg > 20 & mtcars$cyl == 6)
 #'
@@ -61,6 +65,13 @@ keep_rows <- function(data, keep) {
 #'    `dfx::filter(iris, \(x){x$Petal.Width > 0.4}, by = "Species")` will error.
 #'  - `by` does not support grouping by list columns, nested data frames,
 #'     matrices, or multidimensional arrays.
+#'
+#' Handling missing values (NA):
+#' - `filter()` keeps rows only when the condition is **unambiguously** TRUE.
+#' - An NA result means the condition is unknown, so it is treated like FALSE
+#' when selecting rows.
+#' - Note this means that when `by` is supplied, `fun` must return one logical
+#' value per group so if that value is `NA`, the whole group is dropped.
 #'
 #' @examples
 #' filter(mtcars, function(d) d$mpg > 20 & d$cyl == 6)

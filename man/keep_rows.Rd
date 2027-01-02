@@ -23,6 +23,12 @@ Differences from \code{dplyr::filter()} include:
 \item \code{keep} is a computed logical vector, rather than a data-masked expression.
 \item The mask applies to the whole data frame; it is not evaluated within groups.
 }
+
+Handling missing values (NA):
+\itemize{
+\item \code{keep_rows()} keeps a row only when its corresponding value in \code{keep} is
+\strong{unambiguously} TRUE, so an NA value is treated like FALSE.
+}
 }
 \examples{
 keep_rows(mtcars, keep = mtcars$mpg > 20 & mtcars$cyl == 6)

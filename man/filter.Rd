@@ -32,6 +32,15 @@ E.g. \code{iris[iris$Petal.Width > 0.3,] == dplyr::filter(iris, Petal.Width > 0.
 \item \code{by} does not support grouping by list columns, nested data frames,
 matrices, or multidimensional arrays.
 }
+
+Handling missing values (NA):
+\itemize{
+\item \code{filter()} keeps rows only when the condition is \strong{unambiguously} TRUE.
+\item An NA result means the condition is unknown, so it is treated like FALSE
+when selecting rows.
+\item Note this means that when \code{by} is supplied, \code{fun} must return one logical
+value per group so if that value is \code{NA}, the whole group is dropped.
+}
 }
 \examples{
 filter(mtcars, function(d) d$mpg > 20 & d$cyl == 6)
